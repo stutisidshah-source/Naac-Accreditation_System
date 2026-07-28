@@ -161,7 +161,7 @@ export const DETAILED_EVENTS: DetailedEvent[] = [
     month: 'May',
     date: '2026-05-10',
     time: '08:00 AM (24 Hours)',
-    venue: 'Apex Innovation Hub & Incubator',
+    venue: 'Main Innovation Hub & Incubator',
     targetAudience: 'Student',
     naacCategory: 'Criterion 5 (Student Progression)',
     deptCategory: 'Innovation Competition',
@@ -193,4 +193,21 @@ export const PUBLICATION_TRENDS = [
   { year: '2024', scopus: 610, sci: 340 },
   { year: '2025', scopus: 740, sci: 420 },
   { year: '2026', scopus: 784, sci: 465 }
+];
+
+export const NAAC_CRITERIA = [
+  { id: 'Criterion 1', title: 'Curricular Aspects', weightage: 100, proofFiles: 124, score: 94, status: 'Verified' },
+  { id: 'Criterion 2', title: 'Teaching-Learning & Evaluation', weightage: 350, proofFiles: 420, score: 91, status: 'Verified' },
+  { id: 'Criterion 3', title: 'Research, Innovations & Extension', weightage: 120, proofFiles: 280, score: 88, status: 'Verified' },
+  { id: 'Criterion 4', title: 'Infrastructure & Learning Resources', weightage: 100, proofFiles: 110, score: 96, status: 'Verified' },
+  { id: 'Criterion 5', title: 'Student Support & Progression', weightage: 130, proofFiles: 195, score: 92, status: 'Verified' },
+  { id: 'Criterion 6', title: 'Governance, Leadership & Management', weightage: 100, proofFiles: 145, score: 89, status: 'Verified' },
+  { id: 'Criterion 7', title: 'Institutional Values & Best Practices', weightage: 100, proofFiles: 85, score: 95, status: 'Verified' }
+];
+
+export const SYLLABUS_COURSES = [
+  { code: 'CS301', title: 'Design and Analysis of Algorithms', dept: 'CSE', faculty: 'Dr. Arvind Kumar', hoursCompleted: 42, totalHours: 45, unitsCompleted: 5, totalUnits: 5, status: 'On Schedule' },
+  { code: 'CS302', title: 'Advanced Machine Learning & Neural Nets', dept: 'CSE', faculty: 'Dr. Rajesh Sharma', hoursCompleted: 38, totalHours: 45, unitsCompleted: 4, totalUnits: 5, status: 'On Schedule' },
+  { code: 'AI201', title: 'Natural Language Processing', dept: 'AIDS', faculty: 'Dr. Priya Nair', hoursCompleted: 32, totalHours: 45, unitsCompleted: 3, totalUnits: 5, status: 'Delayed (1 Unit)' },
+  { code: 'IT401', title: 'Cloud Native DevOps Architecture', dept: 'IT', faculty: 'Prof. Nikhil Sen', hoursCompleted: 44, totalHours: 45, unitsCompleted: 5, totalUnits: 5, status: 'Completed' }
 ];

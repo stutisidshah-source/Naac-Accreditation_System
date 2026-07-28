@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   Sparkles,
   BookOpen,
-  GraduationCap,
   Users,
   FlaskConical,
   Trophy,
@@ -16,12 +15,26 @@ import {
   FileSpreadsheet,
   Award,
   Sliders,
+  LucideIcon,
 } from 'lucide-react';
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  badge?: string;
+  count?: string;
+}
+
+interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
 
 export default function Sidebar() {
   const pathname = usePathname();
 
-  const navGroups = [
+  const navGroups: NavGroup[] = [
     {
       title: 'MAIN WORKSPACE',
       items: [
@@ -62,11 +75,11 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className="w-60 bg-white border-r border-slate-200 flex flex-col justify-between p-3.5 shrink-0 min-h-[calc(100vh-60px)]">
+    <aside className="w-60 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between p-3.5 shrink-0 min-h-[calc(100vh-60px)] transition-colors hidden md:flex">
       <div className="space-y-4">
         {navGroups.map((group) => (
           <div key={group.title} className="space-y-1">
-            <div className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider px-2.5 py-1">
+            <div className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-2.5 py-1">
               {group.title}
             </div>
             {group.items.map((item) => {
@@ -78,8 +91,8 @@ export default function Sidebar() {
                   href={item.href}
                   className={`flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                     isActive
-                      ? 'bg-blue-600 text-white font-bold'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'bg-blue-600 text-white font-bold shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
@@ -92,9 +105,13 @@ export default function Sidebar() {
                     </span>
                   )}
                   {item.count && !item.badge && (
-                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                      isActive ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-600'
-                    }`}>
+                    <span
+                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                        isActive
+                          ? 'bg-blue-700 text-white'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                      }`}
+                    >
                       {item.count}
                     </span>
                   )}
@@ -106,13 +123,13 @@ export default function Sidebar() {
       </div>
 
       {/* FOOTER PROGRESS CARD */}
-      <div className="pt-3 border-t border-slate-200 text-[11px] text-slate-500">
+      <div className="pt-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
         <div className="flex justify-between items-center mb-1">
           <span className="font-bold">NAAC SSR Progress</span>
-          <span className="font-extrabold text-emerald-600">91.8%</span>
+          <span className="font-extrabold text-emerald-600 dark:text-emerald-400">91.8%</span>
         </div>
-        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-          <div className="w-[91.8%] h-full bg-emerald-600 rounded-full" />
+        <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div className="w-[91.8%] h-full bg-emerald-600 dark:bg-emerald-500 rounded-full" />
         </div>
       </div>
     </aside>

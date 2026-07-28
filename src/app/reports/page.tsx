@@ -3,12 +3,7 @@
 import React, { useState } from 'react';
 import {
   FileSpreadsheet,
-  Download,
   FileText,
-  Bookmark,
-  Clock,
-  LayoutGrid,
-  Calendar,
   Sparkles,
   BarChart2,
   Table,
@@ -16,8 +11,10 @@ import {
   Printer,
   CheckCircle2,
 } from 'lucide-react';
+import { useToast } from '@/components/common/Toast';
 
 export default function ReportsPage() {
+  const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<'Saved' | 'Pinned' | 'Recent' | 'Templates' | 'Scheduled'>('Saved');
   const [selectedModule, setSelectedModule] = useState('Research');
   const [selectedDept, setSelectedDept] = useState('Computer Science & Engg');
@@ -35,32 +32,32 @@ export default function ReportsPage() {
     setIsCompiling(true);
     setTimeout(() => {
       setIsCompiling(false);
-      alert(`Report generated successfully as ${outputFormat} format for ${selectedDept}!`);
+      showToast('Report Generated Successfully', 'success', `Generated ${outputFormat} report for ${selectedDept}`);
     }, 800);
   };
 
   return (
     <div className="space-y-5">
       {/* HEADER */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+      <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
         <div>
-          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-            <FileSpreadsheet className="w-5 h-5 text-blue-600" /> Power BI Style Report Center & Builder
+          <h1 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2">
+            <FileSpreadsheet className="w-5 h-5 text-blue-600 dark:text-blue-400" /> Power BI Style Report Center & Builder
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Create saved reports, scheduled AQAR runs, and interactive Power BI-style dashboards.
           </p>
         </div>
       </div>
 
       {/* TABS SELECTOR */}
-      <div className="bg-white border border-slate-200 rounded-xl p-2 shadow-xs flex items-center gap-1 text-xs font-bold text-slate-700">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2 shadow-xs flex flex-wrap items-center gap-1 text-xs font-bold text-slate-700 dark:text-slate-200">
         {(['Saved', 'Pinned', 'Recent', 'Templates', 'Scheduled'] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={`px-4 py-1.5 rounded-lg transition-all ${
-              activeTab === tab ? 'bg-blue-600 text-white shadow-xs' : 'hover:bg-slate-100'
+              activeTab === tab ? 'bg-blue-600 text-white shadow-xs' : 'hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
             {tab} Reports
@@ -69,24 +66,27 @@ export default function ReportsPage() {
       </div>
 
       {/* SAVED REPORTS LIST */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-3">
-        <h3 className="font-extrabold text-xs text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-2">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs space-y-3">
+        <h3 className="font-extrabold text-xs text-slate-900 dark:text-slate-100 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 pb-2">
           {activeTab} Reports Library
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
           {savedReports.map((r, idx) => (
-            <div key={idx} className="border border-slate-200 rounded-xl p-4 bg-slate-50 hover:border-blue-500 transition-all flex flex-col justify-between">
+            <div key={idx} className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 bg-slate-50 dark:bg-slate-800/40 hover:border-blue-500 transition-all flex flex-col justify-between">
               <div>
-                <span className="px-2 py-0.5 bg-blue-100 text-blue-800 font-extrabold text-[10px] rounded">
+                <span className="px-2 py-0.5 bg-blue-100 dark:bg-slate-700 text-blue-800 dark:text-blue-300 font-extrabold text-[10px] rounded">
                   {r.category}
                 </span>
-                <h4 className="font-bold text-slate-900 mt-2 text-sm leading-tight">{r.title}</h4>
-                <div className="text-[11px] text-slate-500 mt-1">By {r.author} • {r.date}</div>
+                <h4 className="font-bold text-slate-900 dark:text-slate-100 mt-2 text-sm leading-tight">{r.title}</h4>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">By {r.author} • {r.date}</div>
               </div>
-              <div className="pt-3 border-t border-slate-200 mt-3 flex items-center justify-between">
-                <span className="font-semibold text-slate-600 text-[11px]">{r.format}</span>
-                <button className="px-2.5 py-1 bg-blue-600 text-white rounded font-bold hover:bg-blue-700 text-xs">
+              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 mt-3 flex items-center justify-between">
+                <span className="font-semibold text-slate-600 dark:text-slate-400 text-[11px]">{r.format}</span>
+                <button
+                  onClick={() => showToast('Running Report', 'info', `Executing ${r.title}`)}
+                  className="px-2.5 py-1 bg-blue-600 text-white rounded font-bold hover:bg-blue-700 text-xs"
+                >
                   Run Report
                 </button>
               </div>
@@ -96,15 +96,15 @@ export default function ReportsPage() {
       </div>
 
       {/* REPORT BUILDER ENGINE */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
-        <h3 className="font-extrabold text-sm text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-blue-600" /> Interactive Report Builder
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs space-y-4">
+        <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-2 flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400" /> Interactive Report Builder
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
           <div>
-            <label className="font-bold block mb-1">1. Select Target Module</label>
-            <select value={selectedModule} onChange={(e) => setSelectedModule(e.target.value)} className="w-full border rounded p-2 bg-slate-50 font-semibold">
+            <label className="font-bold block mb-1 text-slate-900 dark:text-slate-100">1. Select Target Module</label>
+            <select value={selectedModule} onChange={(e) => setSelectedModule(e.target.value)} className="w-full border border-slate-200 dark:border-slate-700 rounded p-2 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold">
               <option>Research & Publications</option>
               <option>Events & Workshops</option>
               <option>Faculty Performance</option>
@@ -114,8 +114,8 @@ export default function ReportsPage() {
           </div>
 
           <div>
-            <label className="font-bold block mb-1">2. Target Department</label>
-            <select value={selectedDept} onChange={(e) => setSelectedDept(e.target.value)} className="w-full border rounded p-2 bg-slate-50 font-semibold">
+            <label className="font-bold block mb-1 text-slate-900 dark:text-slate-100">2. Target Department</label>
+            <select value={selectedDept} onChange={(e) => setSelectedDept(e.target.value)} className="w-full border border-slate-200 dark:border-slate-700 rounded p-2 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold">
               <option>Computer Science & Engg</option>
               <option>AI & Data Science</option>
               <option>Information Technology</option>
@@ -124,8 +124,8 @@ export default function ReportsPage() {
           </div>
 
           <div>
-            <label className="font-bold block mb-1">3. Academic Year</label>
-            <select value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)} className="w-full border rounded p-2 bg-slate-50 font-semibold">
+            <label className="font-bold block mb-1 text-slate-900 dark:text-slate-100">3. Academic Year</label>
+            <select value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)} className="w-full border border-slate-200 dark:border-slate-700 rounded p-2 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold">
               <option>AY 2025-26</option>
               <option>AY 2024-25</option>
               <option>AY 2023-24</option>
@@ -135,7 +135,7 @@ export default function ReportsPage() {
 
         {/* OUTPUT TYPE SELECTOR */}
         <div className="pt-2">
-          <label className="font-bold block mb-2 text-xs">4. Select Power BI Style Output Mode:</label>
+          <label className="font-bold block mb-2 text-xs text-slate-900 dark:text-slate-100">4. Select Power BI Style Output Mode:</label>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs font-bold">
             {[
               { label: 'Table View', mode: 'Table', icon: Table },
@@ -153,7 +153,7 @@ export default function ReportsPage() {
                   className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all ${
                     isSelected
                       ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -164,7 +164,7 @@ export default function ReportsPage() {
           </div>
         </div>
 
-        <div className="pt-3 border-t border-slate-100 flex justify-end">
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
           <button
             onClick={handleGenerate}
             disabled={isCompiling}

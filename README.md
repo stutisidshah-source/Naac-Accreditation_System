@@ -1,4 +1,4 @@
-# Apex Institute of Technology & Engineering — Enterprise ERP & NAAC Portal
+# NAAC Accreditation Portal
 
 An enterprise-grade, workflow-first academic management and accreditation platform designed for engineering colleges and autonomous universities.
 
@@ -103,4 +103,4 @@ IPD/
 ---
 
 ## 📄 License
-Academic & Enterprise License — Apex Institute of Technology & Engineering.
+Academic & Enterprise License — NAAC Accreditation Portal.
