@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import Link from 'next/link';
 import {
   TrendingUp,
@@ -29,20 +29,24 @@ export default function DashboardPage() {
   const [drawerTitle, setDrawerTitle] = useState('');
   const [drawerContent, setDrawerContent] = useState<React.ReactNode>(null);
 
-  const handleRoleChange = (newRole: 'PRINCIPAL' | 'HOD' | 'FACULTY') => {
+  const handleRoleChange = useCallback((newRole: 'PRINCIPAL' | 'HOD' | 'FACULTY') => {
     setRole(newRole);
     showToast(
       `Switched to ${newRole === 'PRINCIPAL' ? 'Principal View' : newRole === 'HOD' ? 'HOD View' : 'Faculty View'}`,
       'info',
       'The workspace view and data context have been customized.'
     );
-  };
+  }, [showToast]);
 
-  const openInspection = (title: string, content: React.ReactNode) => {
+  const openInspection = useCallback((title: string, content: React.ReactNode) => {
     setDrawerTitle(title);
     setDrawerContent(content);
     setDrawerOpen(true);
-  };
+  }, []);
+
+  const closeDrawer = useCallback(() => {
+    setDrawerOpen(false);
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -56,7 +60,7 @@ export default function DashboardPage() {
         <div className="flex items-center gap-1.5 bg-slate-800 p-1 rounded-lg border border-slate-700">
           <button
             onClick={() => handleRoleChange('PRINCIPAL')}
-            className={`px-3 py-1 rounded-md font-bold transition-all ${
+            className={`px-3 py-1 rounded-md font-bold transition-all cursor-pointer ${
               role === 'PRINCIPAL' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -64,7 +68,7 @@ export default function DashboardPage() {
           </button>
           <button
             onClick={() => handleRoleChange('HOD')}
-            className={`px-3 py-1 rounded-md font-bold transition-all ${
+            className={`px-3 py-1 rounded-md font-bold transition-all cursor-pointer ${
               role === 'HOD' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -72,7 +76,7 @@ export default function DashboardPage() {
           </button>
           <button
             onClick={() => handleRoleChange('FACULTY')}
-            className={`px-3 py-1 rounded-md font-bold transition-all ${
+            className={`px-3 py-1 rounded-md font-bold transition-all cursor-pointer ${
               role === 'FACULTY' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -89,7 +93,7 @@ export default function DashboardPage() {
               <h1 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">My Workspace — Dr. Rajesh Sharma</h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">Associate Professor • Dept of Computer Science & Engg</p>
             </div>
-            <Link href="/ai-workspace" className="px-3.5 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 flex items-center gap-1.5">
+            <Link href="/ai-workspace" prefetch={true} className="px-3.5 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" /> AI Query Assistant
             </Link>
           </div>
@@ -127,7 +131,7 @@ export default function DashboardPage() {
               <h1 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">Department Dashboard — Computer Science & Engg</h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">Head of Department: Dr. Arvind Kumar • 42 Faculty Members</p>
             </div>
-            <Link href="/reports" className="px-3.5 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 flex items-center gap-1.5">
+            <Link href="/reports" prefetch={true} className="px-3.5 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5" /> Department Audit Report
             </Link>
           </div>
@@ -167,7 +171,7 @@ export default function DashboardPage() {
                 NAAC Accreditation Portal • Grade A++ (3.75 CGPA)
               </p>
             </div>
-            <Link href="/reports" className="px-3.5 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 flex items-center gap-1.5">
+            <Link href="/reports" prefetch={true} className="px-3.5 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5" /> Institutional SSR Report
             </Link>
           </div>
@@ -225,14 +229,14 @@ export default function DashboardPage() {
                       <div className="font-bold text-slate-900 dark:text-slate-100">DST Research Grant Sanction Proof</div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">Dept of Computer Science & Engg</div>
                     </div>
-                    <button onClick={() => openInspection('Review Submission', <div className="text-xs text-slate-700 dark:text-slate-300">DST Grant Proof verification details for AY 2025-26...</div>)} className="px-2 py-1 bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400 font-semibold rounded text-[11px] hover:bg-blue-100">Inspect</button>
+                    <button onClick={() => openInspection('Review Submission', <div className="text-xs text-slate-700 dark:text-slate-300">DST Grant Proof verification details for AY 2025-26...</div>)} className="px-2 py-1 bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400 font-semibold rounded text-[11px] hover:bg-blue-100 cursor-pointer">Inspect</button>
                   </div>
                   <div className="py-2.5 flex items-center justify-between">
                     <div>
                       <div className="font-bold text-slate-900 dark:text-slate-100">IEEE Smart City Hackathon Certs</div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">Dept of AI & Data Science</div>
                     </div>
-                    <button onClick={() => openInspection('Review Submission', <div className="text-xs text-slate-700 dark:text-slate-300">Hackathon certificate verification details for AY 2025-26...</div>)} className="px-2 py-1 bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400 font-semibold rounded text-[11px] hover:bg-blue-100">Inspect</button>
+                    <button onClick={() => openInspection('Review Submission', <div className="text-xs text-slate-700 dark:text-slate-300">Hackathon certificate verification details for AY 2025-26...</div>)} className="px-2 py-1 bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400 font-semibold rounded text-[11px] hover:bg-blue-100 cursor-pointer">Inspect</button>
                   </div>
                 </div>
               </div>
@@ -241,7 +245,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <RightDrawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} title={drawerTitle}>
+      <RightDrawer isOpen={drawerOpen} onClose={closeDrawer} title={drawerTitle}>
         {drawerContent}
       </RightDrawer>
     </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { memo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -31,48 +31,48 @@ interface NavGroup {
   items: NavItem[];
 }
 
-export default function Sidebar() {
-  const pathname = usePathname();
+const navGroups: NavGroup[] = [
+  {
+    title: 'MAIN WORKSPACE',
+    items: [
+      { label: 'Dashboard', href: '/', icon: LayoutDashboard },
+      { label: 'AI Query Studio', href: '/ai-workspace', icon: Sparkles, badge: 'AI' },
+    ],
+  },
+  {
+    title: 'EVENTS & ACADEMICS',
+    items: [
+      { label: 'Events Explorer', href: '/events', icon: Calendar, count: '3' },
+      { label: 'Syllabus Tracker', href: '/academics', icon: BookOpen },
+    ],
+  },
+  {
+    title: 'FACULTY & RESEARCH',
+    items: [
+      { label: 'Faculty Directory', href: '/faculty', icon: Users, count: '246' },
+      { label: 'Research & Publications', href: '/research', icon: FlaskConical, count: '784' },
+    ],
+  },
+  {
+    title: 'STUDENTS & ACHIEVEMENTS',
+    items: [{ label: 'Achievements & Placements', href: '/students', icon: Trophy }],
+  },
+  {
+    title: 'DOCUMENTS & REPORTS',
+    items: [
+      { label: 'Document Repository', href: '/documents', icon: FolderOpen },
+      { label: 'Report Center (Power BI)', href: '/reports', icon: FileSpreadsheet },
+      { label: 'NAAC Criteria 1–7', href: '/naac', icon: Award, count: 'A++' },
+    ],
+  },
+  {
+    title: 'ADMINISTRATION',
+    items: [{ label: 'Departments & Users', href: '/admin', icon: Sliders }],
+  },
+];
 
-  const navGroups: NavGroup[] = [
-    {
-      title: 'MAIN WORKSPACE',
-      items: [
-        { label: 'Dashboard', href: '/', icon: LayoutDashboard },
-        { label: 'AI Query Studio', href: '/ai-workspace', icon: Sparkles, badge: 'AI' },
-      ],
-    },
-    {
-      title: 'EVENTS & ACADEMICS',
-      items: [
-        { label: 'Events Explorer', href: '/events', icon: Calendar, count: '3' },
-        { label: 'Syllabus Tracker', href: '/academics', icon: BookOpen },
-      ],
-    },
-    {
-      title: 'FACULTY & RESEARCH',
-      items: [
-        { label: 'Faculty Directory', href: '/faculty', icon: Users, count: '246' },
-        { label: 'Research & Publications', href: '/research', icon: FlaskConical, count: '784' },
-      ],
-    },
-    {
-      title: 'STUDENTS & ACHIEVEMENTS',
-      items: [{ label: 'Achievements & Placements', href: '/students', icon: Trophy }],
-    },
-    {
-      title: 'DOCUMENTS & REPORTS',
-      items: [
-        { label: 'Document Repository', href: '/documents', icon: FolderOpen },
-        { label: 'Report Center (Power BI)', href: '/reports', icon: FileSpreadsheet },
-        { label: 'NAAC Criteria 1–7', href: '/naac', icon: Award, count: 'A++' },
-      ],
-    },
-    {
-      title: 'ADMINISTRATION',
-      items: [{ label: 'Departments & Users', href: '/admin', icon: Sliders }],
-    },
-  ];
+const Sidebar = memo(function Sidebar() {
+  const pathname = usePathname();
 
   return (
     <aside className="w-60 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between p-3.5 shrink-0 min-h-[calc(100vh-60px)] transition-colors hidden md:flex">
@@ -89,6 +89,7 @@ export default function Sidebar() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={true}
                   className={`flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                     isActive
                       ? 'bg-blue-600 text-white font-bold shadow-xs'
@@ -134,4 +135,6 @@ export default function Sidebar() {
       </div>
     </aside>
   );
-}
+});
+
+export default Sidebar;

@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, memo, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { GraduationCap, Search, Bell, UserCog, Sun, Moon, Menu } from 'lucide-react';
+import { GraduationCap, Search, Bell, UserCog, Sun, Moon } from 'lucide-react';
 import { useTheme } from '@/components/common/ThemeProvider';
 
-export default function Header() {
+const Header = memo(function Header() {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const [currentRole, setCurrentRole] = useState('PRINCIPAL');
@@ -22,6 +22,9 @@ export default function Header() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
+
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
+  const openSearch = useCallback(() => setSearchOpen(true), []);
 
   const roleProfiles: Record<string, { name: string; role: string }> = {
     PRINCIPAL: { name: 'Dr. Rahul Sharma', role: 'Principal & Director' },
@@ -49,7 +52,7 @@ export default function Header() {
     <>
       <header className="h-[60px] bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-5 sticky top-0 z-40 transition-colors">
         <div className="flex items-center gap-6">
-          <Link href="/" className="flex items-center gap-2.5 text-slate-900 dark:text-slate-100 font-bold text-sm">
+          <Link href="/" prefetch={true} className="flex items-center gap-2.5 text-slate-900 dark:text-slate-100 font-bold text-sm">
             <div className="w-8 h-8 bg-blue-600 text-white rounded flex items-center justify-center font-bold text-base shadow-xs">
               <GraduationCap className="w-5 h-5" />
             </div>
@@ -67,6 +70,7 @@ export default function Header() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  prefetch={true}
                   className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                     isActive
                       ? 'bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400 font-bold'
@@ -83,8 +87,8 @@ export default function Header() {
         <div className="flex items-center gap-3">
           {/* GLOBAL SEARCH TRIGGER */}
           <button
-            onClick={() => setSearchOpen(true)}
-            className="w-48 sm:w-56 h-8 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2.5 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 hover:border-blue-500 transition-all"
+            onClick={openSearch}
+            className="w-48 sm:w-56 h-8 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2.5 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 hover:border-blue-500 transition-all cursor-pointer"
           >
             <span className="flex items-center gap-2">
               <Search className="w-3.5 h-3.5" />
@@ -113,7 +117,7 @@ export default function Header() {
           <button
             onClick={toggleTheme}
             aria-label="Toggle Light/Dark Theme"
-            className="w-8 h-8 rounded border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="w-8 h-8 rounded border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             {theme === 'dark' ? (
               <Sun className="w-4 h-4 text-amber-400" />
@@ -123,7 +127,7 @@ export default function Header() {
           </button>
 
           {/* NOTIFICATION BELL */}
-          <button className="w-8 h-8 rounded border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 relative transition-colors">
+          <button className="w-8 h-8 rounded border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 relative transition-colors cursor-pointer">
             <Bell className="w-4 h-4" />
             <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-red-600 rounded-full" />
           </button>
@@ -157,7 +161,7 @@ export default function Header() {
                 placeholder="Search faculty, research papers, events, criteria..."
                 className="flex-1 outline-none text-sm font-medium bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
               />
-              <button onClick={() => setSearchOpen(false)} className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold">
+              <button onClick={closeSearch} className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold cursor-pointer">
                 ESC
               </button>
             </div>
@@ -167,7 +171,7 @@ export default function Header() {
             <div className="p-2 divide-y divide-slate-100 dark:divide-slate-800">
               <Link
                 href="/faculty"
-                onClick={() => setSearchOpen(false)}
+                onClick={closeSearch}
                 className="p-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 rounded block cursor-pointer"
               >
                 <div className="font-semibold text-slate-900 dark:text-slate-100">Dr. Rajesh Sharma</div>
@@ -175,7 +179,7 @@ export default function Header() {
               </Link>
               <Link
                 href="/research"
-                onClick={() => setSearchOpen(false)}
+                onClick={closeSearch}
                 className="p-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 rounded block cursor-pointer"
               >
                 <div className="font-semibold text-slate-900 dark:text-slate-100">Quantum Federated Learning Paper</div>
@@ -183,7 +187,7 @@ export default function Header() {
               </Link>
               <Link
                 href="/naac"
-                onClick={() => setSearchOpen(false)}
+                onClick={closeSearch}
                 className="p-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 rounded block cursor-pointer"
               >
                 <div className="font-semibold text-slate-900 dark:text-slate-100">NAAC Criterion 3: Research & Extension</div>
@@ -195,4 +199,6 @@ export default function Header() {
       )}
     </>
   );
-}
+});
+
+export default Header;

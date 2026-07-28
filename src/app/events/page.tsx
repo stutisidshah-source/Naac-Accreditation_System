@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { DETAILED_EVENTS, DetailedEvent } from '@/lib/mockData';
 import EventWizardModal from '@/components/events/EventWizardModal';
 import {
@@ -33,18 +33,24 @@ export default function EventsPage() {
   const [selectedDeptFilter, setSelectedDeptFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const handleSaveEvent = (newEvent: DetailedEvent) => {
-    setEventsList([newEvent, ...eventsList]);
+  const handleSaveEvent = useCallback((newEvent: DetailedEvent) => {
+    setEventsList((prev) => [newEvent, ...prev]);
     showToast('Event Created Successfully', 'success', `${newEvent.name} has been added to the department events registry.`);
-  };
+  }, [showToast]);
 
-  const filteredEvents = eventsList.filter((ev) => {
-    const matchesDept = selectedDeptFilter === 'ALL' || ev.dept === selectedDeptFilter;
-    const matchesSearch =
-      ev.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      ev.dept.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesDept && matchesSearch;
-  });
+  const openWizard = useCallback(() => setIsWizardOpen(true), []);
+  const closeWizard = useCallback(() => setIsWizardOpen(false), []);
+
+  const filteredEvents = useMemo(() => {
+    const query = searchQuery.toLowerCase();
+    return eventsList.filter((ev) => {
+      const matchesDept = selectedDeptFilter === 'ALL' || ev.dept === selectedDeptFilter;
+      const matchesSearch = !query ||
+        ev.name.toLowerCase().includes(query) ||
+        ev.dept.toLowerCase().includes(query);
+      return matchesDept && matchesSearch;
+    });
+  }, [eventsList, selectedDeptFilter, searchQuery]);
 
   return (
     <div className="space-y-5">
@@ -61,19 +67,19 @@ export default function EventsPage() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => showToast('Import Feature Active', 'info', 'CSV/Excel event import parser ready.')}
-            className="px-3 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold rounded hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-1.5 text-slate-700 dark:text-slate-200"
+            className="px-3 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold rounded hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-1.5 text-slate-700 dark:text-slate-200 cursor-pointer"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Import
           </button>
           <button
-            onClick={() => showToast('Events Exported', 'success', 'Exported 3 events as PDF/Excel bundle.')}
-            className="px-3 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold rounded hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-1.5 text-slate-700 dark:text-slate-200"
+            onClick={() => showToast('Events Exported', 'success', 'Exported events as PDF/Excel bundle.')}
+            className="px-3 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold rounded hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-1.5 text-slate-700 dark:text-slate-200 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" /> Export
           </button>
           <button
-            onClick={() => setIsWizardOpen(true)}
-            className="px-4 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 shadow-xs flex items-center gap-1.5"
+            onClick={openWizard}
+            className="px-4 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 shadow-xs flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" /> Add Event (5-Step Wizard)
           </button>
@@ -86,7 +92,7 @@ export default function EventsPage() {
         <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border border-slate-200 dark:border-slate-700">
           <button
             onClick={() => setViewMode('cards')}
-            className={`px-3 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all ${
+            className={`px-3 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
               viewMode === 'cards' ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
@@ -94,7 +100,7 @@ export default function EventsPage() {
           </button>
           <button
             onClick={() => setViewMode('list')}
-            className={`px-3 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all ${
+            className={`px-3 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
               viewMode === 'list' ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
@@ -102,7 +108,7 @@ export default function EventsPage() {
           </button>
           <button
             onClick={() => setViewMode('calendar')}
-            className={`px-3 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all ${
+            className={`px-3 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
               viewMode === 'calendar' ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
@@ -110,7 +116,7 @@ export default function EventsPage() {
           </button>
           <button
             onClick={() => setViewMode('timeline')}
-            className={`px-3 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all ${
+            className={`px-3 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
               viewMode === 'timeline' ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
@@ -118,7 +124,7 @@ export default function EventsPage() {
           </button>
           <button
             onClick={() => setViewMode('department')}
-            className={`px-3 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all ${
+            className={`px-3 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
               viewMode === 'department' ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
@@ -141,7 +147,7 @@ export default function EventsPage() {
           <select
             value={selectedDeptFilter}
             onChange={(e) => setSelectedDeptFilter(e.target.value)}
-            className="border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 font-semibold text-slate-700 dark:text-slate-200 outline-none"
+            className="border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
           >
             <option value="ALL">All Departments</option>
             <option value="CSE">Computer Science (CSE)</option>
@@ -164,7 +170,7 @@ export default function EventsPage() {
             <div>
               <button
                 onClick={() => setExpandedYear(!expandedYear)}
-                className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 w-full text-left py-1"
+                className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 w-full text-left py-1 cursor-pointer"
               >
                 {expandedYear ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                 <Folder className="w-3.5 h-3.5 text-amber-500" /> AY 2025-26
@@ -174,17 +180,17 @@ export default function EventsPage() {
                 <div className="pl-5 space-y-1 border-l-2 border-slate-100 dark:border-slate-800 ml-1.5 mt-1">
                   <div className="text-slate-600 dark:text-slate-400 font-semibold py-1">↓ August 2026</div>
                   <div className="pl-3 text-slate-500 dark:text-slate-400 space-y-1">
-                    <button onClick={() => setSelectedDeptFilter('CSE')} className="block hover:text-blue-600 dark:hover:text-blue-400 text-left">
+                    <button onClick={() => setSelectedDeptFilter('CSE')} className="block hover:text-blue-600 dark:hover:text-blue-400 text-left cursor-pointer">
                       • Dept of Computer Science (CSE)
                     </button>
-                    <button onClick={() => setSelectedDeptFilter('AIDS')} className="block hover:text-blue-600 dark:hover:text-blue-400 text-left">
+                    <button onClick={() => setSelectedDeptFilter('AIDS')} className="block hover:text-blue-600 dark:hover:text-blue-400 text-left cursor-pointer">
                       • Dept of AI & Data Science
                     </button>
                   </div>
 
                   <div className="text-slate-600 dark:text-slate-400 font-semibold py-1">↓ July 2026</div>
                   <div className="pl-3 text-slate-500 dark:text-slate-400 space-y-1">
-                    <button onClick={() => setSelectedDeptFilter('CSE')} className="block hover:text-blue-600 dark:hover:text-blue-400 text-left">
+                    <button onClick={() => setSelectedDeptFilter('CSE')} className="block hover:text-blue-600 dark:hover:text-blue-400 text-left cursor-pointer">
                       • FDP & Training Workshops
                     </button>
                   </div>
@@ -240,7 +246,7 @@ export default function EventsPage() {
                     </div>
                     <button
                       onClick={() => showToast('Inspecting Event Details', 'info', `Loaded full dossier for ${ev.name}`)}
-                      className="px-3 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-blue-400 text-slate-700 dark:text-slate-200 font-bold rounded text-xs"
+                      className="px-3 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-blue-400 text-slate-700 dark:text-slate-200 font-bold rounded text-xs cursor-pointer"
                     >
                       Inspect Event
                     </button>
@@ -344,7 +350,7 @@ export default function EventsPage() {
       {/* 5-STEP EVENT WIZARD MODAL */}
       <EventWizardModal
         isOpen={isWizardOpen}
-        onClose={() => setIsWizardOpen(false)}
+        onClose={closeWizard}
         onSave={handleSaveEvent}
       />
     </div>

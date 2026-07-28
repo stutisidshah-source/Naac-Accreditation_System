@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { PUBLICATIONS_DATA, FACULTY_DATA, DEPARTMENTS_DATA } from '@/lib/mockData';
 import { BookOpen, Folder, Search, Plus } from 'lucide-react';
 import { useToast } from '@/components/common/Toast';
@@ -12,14 +12,21 @@ export default function ResearchPage() {
   const [selectedYear, setSelectedYear] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filteredPubs = PUBLICATIONS_DATA.filter((p) => {
-    const matchesDept = selectedDept === 'ALL' || p.dept === selectedDept;
-    const matchesYear = selectedYear === 'ALL' || p.year === selectedYear;
-    const matchesSearch =
-      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.authors.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesDept && matchesYear && matchesSearch;
-  });
+  const filteredPubs = useMemo(() => {
+    const query = searchQuery.toLowerCase();
+    return PUBLICATIONS_DATA.filter((p) => {
+      const matchesDept = selectedDept === 'ALL' || p.dept === selectedDept;
+      const matchesYear = selectedYear === 'ALL' || p.year === selectedYear;
+      const matchesSearch = !query ||
+        p.title.toLowerCase().includes(query) ||
+        p.authors.toLowerCase().includes(query);
+      return matchesDept && matchesYear && matchesSearch;
+    });
+  }, [selectedDept, selectedYear, searchQuery]);
+
+  const handleSubmitPaperClick = useCallback(() => {
+    showToast('Research Submission Wizard', 'info', 'Paper intake form opened for AY 2025-26');
+  }, [showToast]);
 
   return (
     <div className="space-y-5">
@@ -32,8 +39,8 @@ export default function ResearchPage() {
           </p>
         </div>
         <button
-          onClick={() => showToast('Research Submission Wizard', 'info', 'Paper intake form opened for AY 2025-26')}
-          className="px-4 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 shadow-xs flex items-center gap-1.5"
+          onClick={handleSubmitPaperClick}
+          className="px-4 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 shadow-xs flex items-center gap-1.5 cursor-pointer"
         >
           <Plus className="w-4 h-4" /> Submit Research Paper
         </button>
@@ -47,7 +54,7 @@ export default function ResearchPage() {
             <button
               key={mode}
               onClick={() => setBrowseMode(mode)}
-              className={`px-3 py-1 rounded-md font-semibold transition-all ${
+              className={`px-3 py-1 rounded-md font-semibold transition-all cursor-pointer ${
                 browseMode === mode
                   ? 'bg-blue-600 text-white shadow-xs'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -85,7 +92,7 @@ export default function ResearchPage() {
               <div className="space-y-1">
                 <button
                   onClick={() => setSelectedDept('ALL')}
-                  className={`w-full text-left px-2.5 py-1.5 rounded font-bold ${
+                  className={`w-full text-left px-2.5 py-1.5 rounded font-bold cursor-pointer ${
                     selectedDept === 'ALL' ? 'bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -95,7 +102,7 @@ export default function ResearchPage() {
                   <button
                     key={d.code}
                     onClick={() => setSelectedDept(d.code)}
-                    className={`w-full text-left px-4 py-1 rounded text-xs font-semibold ${
+                    className={`w-full text-left px-4 py-1 rounded text-xs font-semibold cursor-pointer ${
                       selectedDept === d.code ? 'bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                     }`}
                   >
@@ -122,7 +129,7 @@ export default function ResearchPage() {
                   <button
                     key={yr}
                     onClick={() => setSelectedYear(yr)}
-                    className={`w-full text-left px-3 py-1.5 rounded font-bold ${
+                    className={`w-full text-left px-3 py-1.5 rounded font-bold cursor-pointer ${
                       selectedYear === yr ? 'bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >

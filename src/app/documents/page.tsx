@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   Folder,
   FileText,
@@ -9,6 +9,25 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useToast } from '@/components/common/Toast';
+
+const categories = [
+  { title: 'Academic Documents', files: 142, size: '420 MB', color: 'text-blue-600 dark:text-blue-400' },
+  { title: 'Research & Publications', files: 280, size: '1.2 GB', color: 'text-emerald-600 dark:text-emerald-400' },
+  { title: 'Events & Conferences', files: 98, size: '850 MB', color: 'text-amber-600 dark:text-amber-400' },
+  { title: 'Faculty Dossiers', files: 246, size: '640 MB', color: 'text-purple-600 dark:text-purple-400' },
+  { title: 'Student Achievements', files: 180, size: '510 MB', color: 'text-indigo-600 dark:text-indigo-400' },
+  { title: 'NAAC SSR Audit Reports', files: 64, size: '310 MB', color: 'text-rose-600 dark:text-rose-400' },
+  { title: 'Certificates & Transcripts', files: 320, size: '940 MB', color: 'text-teal-600 dark:text-teal-400' },
+  { title: 'BoS Curriculum Templates', files: 45, size: '150 MB', color: 'text-cyan-600 dark:text-cyan-400' },
+  { title: 'Institutional Archives', files: 510, size: '4.8 GB', color: 'text-slate-600 dark:text-slate-400' },
+];
+
+const filesInPath = [
+  { name: 'Scopus_Journal_Paper_Quantum_FL.pdf', category: 'Research > Publication', dept: 'CSE', date: '2026-07-15', size: '3.4 MB' },
+  { name: 'DST_Grant_Sanction_Order_2025.pdf', category: 'Research > Grant Sanction', dept: 'CSE', date: '2026-06-10', size: '1.8 MB' },
+  { name: 'BoS_Curriculum_Minutes_Approval.pdf', category: 'Academic > BoS Minutes', dept: 'CSE', date: '2026-05-22', size: '2.1 MB' },
+  { name: 'ICAAR_2026_Conference_Proceedings.pdf', category: 'Events > Proceedings', dept: 'CSE', date: '2026-04-18', size: '14.5 MB' },
+];
 
 export default function DocumentsPage() {
   const { showToast } = useToast();
@@ -22,24 +41,17 @@ export default function DocumentsPage() {
   // Folder navigation path
   const [currentPath, setCurrentPath] = useState(['Documents', 'Research', 'Computer Science & Engg', 'AY 2025-26']);
 
-  const categories = [
-    { title: 'Academic Documents', files: 142, size: '420 MB', color: 'text-blue-600 dark:text-blue-400' },
-    { title: 'Research & Publications', files: 280, size: '1.2 GB', color: 'text-emerald-600 dark:text-emerald-400' },
-    { title: 'Events & Conferences', files: 98, size: '850 MB', color: 'text-amber-600 dark:text-amber-400' },
-    { title: 'Faculty Dossiers', files: 246, size: '640 MB', color: 'text-purple-600 dark:text-purple-400' },
-    { title: 'Student Achievements', files: 180, size: '510 MB', color: 'text-indigo-600 dark:text-indigo-400' },
-    { title: 'NAAC SSR Audit Reports', files: 64, size: '310 MB', color: 'text-rose-600 dark:text-rose-400' },
-    { title: 'Certificates & Transcripts', files: 320, size: '940 MB', color: 'text-teal-600 dark:text-teal-400' },
-    { title: 'BoS Curriculum Templates', files: 45, size: '150 MB', color: 'text-cyan-600 dark:text-cyan-400' },
-    { title: 'Institutional Archives', files: 510, size: '4.8 GB', color: 'text-slate-600 dark:text-slate-400' },
-  ];
+  const openUploadModal = useCallback(() => setUploadModalOpen(true), []);
+  const closeUploadModal = useCallback(() => setUploadModalOpen(false), []);
 
-  const filesInPath = [
-    { name: 'Scopus_Journal_Paper_Quantum_FL.pdf', category: 'Research > Publication', dept: 'CSE', date: '2026-07-15', size: '3.4 MB' },
-    { name: 'DST_Grant_Sanction_Order_2025.pdf', category: 'Research > Grant Sanction', dept: 'CSE', date: '2026-06-10', size: '1.8 MB' },
-    { name: 'BoS_Curriculum_Minutes_Approval.pdf', category: 'Academic > BoS Minutes', dept: 'CSE', date: '2026-05-22', size: '2.1 MB' },
-    { name: 'ICAAR_2026_Conference_Proceedings.pdf', category: 'Events > Proceedings', dept: 'CSE', date: '2026-04-18', size: '14.5 MB' },
-  ];
+  const handleCategoryClick = useCallback((title: string) => {
+    setCurrentPath(['Documents', title, 'Dept of CSE', 'AY 2025-26']);
+  }, []);
+
+  const handleUploadSubmit = useCallback(() => {
+    showToast('Document Categorized & Uploaded', 'success', `File saved under ${category} > ${subCategory}`);
+    setUploadModalOpen(false);
+  }, [category, subCategory, showToast]);
 
   return (
     <div className="space-y-5">
@@ -52,8 +64,8 @@ export default function DocumentsPage() {
           </p>
         </div>
         <button
-          onClick={() => setUploadModalOpen(true)}
-          className="px-4 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 shadow-xs flex items-center gap-1.5"
+          onClick={openUploadModal}
+          className="px-4 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 shadow-xs flex items-center gap-1.5 cursor-pointer"
         >
           <Upload className="w-4 h-4" /> Categorized Upload
         </button>
@@ -77,7 +89,7 @@ export default function DocumentsPage() {
           {categories.map((c) => (
             <div
               key={c.title}
-              onClick={() => setCurrentPath(['Documents', c.title, 'Dept of CSE', 'AY 2025-26'])}
+              onClick={() => handleCategoryClick(c.title)}
               className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs hover:border-blue-500 cursor-pointer transition-all flex items-center justify-between"
             >
               <div className="flex items-center gap-3">
@@ -129,7 +141,7 @@ export default function DocumentsPage() {
                   <td className="py-3 px-3">
                     <button
                       onClick={() => showToast('Downloading Document', 'info', `Downloading ${file.name}`)}
-                      className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-blue-400 text-slate-700 dark:text-slate-200 font-bold rounded text-xs"
+                      className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-blue-400 text-slate-700 dark:text-slate-200 font-bold rounded text-xs cursor-pointer"
                     >
                       Download
                     </button>
@@ -152,7 +164,7 @@ export default function DocumentsPage() {
             <div className="space-y-3">
               <div>
                 <label className="font-bold block mb-1 text-slate-900 dark:text-slate-100">1. Choose Master Category</label>
-                <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full border border-slate-200 dark:border-slate-700 rounded p-2 text-xs bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+                <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full border border-slate-200 dark:border-slate-700 rounded p-2 text-xs bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 cursor-pointer">
                   <option>Research</option>
                   <option>Academic</option>
                   <option>Events</option>
@@ -167,7 +179,7 @@ export default function DocumentsPage() {
 
               <div>
                 <label className="font-bold block mb-1 text-slate-900 dark:text-slate-100">2. Choose Sub-Category</label>
-                <select value={subCategory} onChange={(e) => setSubCategory(e.target.value)} className="w-full border border-slate-200 dark:border-slate-700 rounded p-2 text-xs bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+                <select value={subCategory} onChange={(e) => setSubCategory(e.target.value)} className="w-full border border-slate-200 dark:border-slate-700 rounded p-2 text-xs bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 cursor-pointer">
                   <option>Publication Journal Paper</option>
                   <option>Conference Paper</option>
                   <option>Grant Sanction Order</option>
@@ -179,7 +191,7 @@ export default function DocumentsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold block mb-1 text-slate-900 dark:text-slate-100">3. Department</label>
-                  <select value={dept} onChange={(e) => setDept(e.target.value)} className="w-full border border-slate-200 dark:border-slate-700 rounded p-2 text-xs bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+                  <select value={dept} onChange={(e) => setDept(e.target.value)} className="w-full border border-slate-200 dark:border-slate-700 rounded p-2 text-xs bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 cursor-pointer">
                     <option>CSE</option>
                     <option>AIDS</option>
                     <option>IT</option>
@@ -188,7 +200,7 @@ export default function DocumentsPage() {
                 </div>
                 <div>
                   <label className="font-bold block mb-1 text-slate-900 dark:text-slate-100">4. Academic Year</label>
-                  <select value={academicYear} onChange={(e) => setAcademicYear(e.target.value)} className="w-full border border-slate-200 dark:border-slate-700 rounded p-2 text-xs bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+                  <select value={academicYear} onChange={(e) => setAcademicYear(e.target.value)} className="w-full border border-slate-200 dark:border-slate-700 rounded p-2 text-xs bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 cursor-pointer">
                     <option>AY 2025-26</option>
                     <option>AY 2024-25</option>
                   </select>
@@ -204,15 +216,12 @@ export default function DocumentsPage() {
             </div>
 
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <button onClick={() => setUploadModalOpen(false)} className="px-3 py-1.5 border border-slate-200 dark:border-slate-700 rounded font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200">
+              <button onClick={closeUploadModal} className="px-3 py-1.5 border border-slate-200 dark:border-slate-700 rounded font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer">
                 Cancel
               </button>
               <button
-                onClick={() => {
-                  showToast('Document Categorized & Uploaded', 'success', `File saved under ${category} > ${subCategory}`);
-                  setUploadModalOpen(false);
-                }}
-                className="px-4 py-1.5 bg-blue-600 text-white rounded font-bold hover:bg-blue-700"
+                onClick={handleUploadSubmit}
+                className="px-4 py-1.5 bg-blue-600 text-white rounded font-bold hover:bg-blue-700 cursor-pointer"
               >
                 Upload & Categorize
               </button>
