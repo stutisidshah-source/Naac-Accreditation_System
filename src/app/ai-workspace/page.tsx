@@ -1,255 +1,342 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import {
   Sparkles,
   Database,
-  Send,
   Table,
   FileText,
   BarChart2,
   Clock,
-  Copy,
-  Check,
+  CheckCircle2,
+  ChevronRight,
+  Send,
+  MoreVertical,
   FileSpreadsheet,
   Presentation,
-  CheckCircle2,
+  Copy,
+  ChevronDown
 } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { PUBLICATIONS_DATA } from '@/lib/mockData';
 import { useToast } from '@/components/common/Toast';
 
-export default function AIWorkspacePage() {
+const DATA_SOURCES = [
+  'Events & Workshops', 'Research & Publications', 'Students & Placements',
+  'Faculty Directory', 'Document Repository', 'NAAC Criteria 1–7'
+];
+
+const OUTPUT_TYPES = [
+  { id: 'Table', icon: Table, label: 'Interactive Table' },
+  { id: 'Summary', icon: FileText, label: 'Executive Summary' },
+  { id: 'Chart', icon: BarChart2, label: 'Visual Analytics' },
+  { id: 'Timeline', icon: Clock, label: 'Timeline View' },
+];
+
+function AIWorkspaceContent() {
   const { showToast } = useToast();
-  const [selectedSource, setSelectedSource] = useState('Research');
-  const [queryInput, setQueryInput] = useState('Show all CSE department publications in Scopus indexed journals for 2025');
-  const [outputType, setOutputType] = useState<'Table' | 'Summary' | 'Chart' | 'Timeline' | 'Report'>('Table');
-  const [copied, setCopied] = useState(false);
+  const searchParams = useSearchParams();
+  
+  const [step, setStep] = useState(1);
+  const [query, setQuery] = useState('');
+  const [source, setSource] = useState('Research & Publications');
+  const [outputType, setOutputType] = useState('Table');
+  
   const [isExecuting, setIsExecuting] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [examplesOpen, setExamplesOpen] = useState(false);
+
+  // Auto-execute if query param is present
+  React.useEffect(() => {
+    const q = searchParams.get('q');
+    if (q) {
+      setQuery(q);
+      setStep(4);
+      // Simulate quick auto execution
+      setIsExecuting(true);
+      setTimeout(() => {
+        setIsExecuting(false);
+        showToast('Auto-Query Completed', 'success', 'Retrieved records based on dashboard search.');
+      }, 600);
+    }
+  }, [searchParams, showToast]);
 
   const promptChips = [
     'Show CSE events in 2025 with >100 participants',
     'Generate HOD monthly research performance report',
-    'Draft NAAC SSR Criterion 3 research summary',
     'List faculty members with Scopus h-index > 12',
-    'Summarize student hackathon placement achievements',
   ];
+
+  const handleNext = () => setStep(prev => prev + 1);
+  const handleBack = () => setStep(prev => prev - 1);
 
   const handleExecute = () => {
     setIsExecuting(true);
     setTimeout(() => {
       setIsExecuting(false);
-      showToast('AI Query Completed', 'success', 'Retrieved records across institutional ERP tables.');
-    }, 600);
-  };
-
-  const handleCopy = () => {
-    setCopied(true);
-    showToast('Copied to Clipboard', 'info', 'Formatted table/summary ready to paste.');
-    setTimeout(() => setCopied(false), 1500);
+      setStep(4);
+      showToast('Query Completed', 'success', 'Retrieved records across institutional ERP tables.');
+    }, 800);
   };
 
   return (
-    <div className="space-y-4">
-      {/* PAGE HEADER */}
-      <div className="pb-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-blue-600 dark:text-blue-400" /> AI Query Studio & Report Generator
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Query across institutional ERP data and format outputs dynamically for NAAC, AQAR & BoS reports.
-          </p>
+    <div className="max-w-4xl mx-auto py-8">
+      
+      {/* HEADER */}
+      <div className="text-center mb-12">
+        <div className="inline-flex items-center justify-center w-12 h-12 bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 rounded-full mb-4">
+          <Sparkles className="w-6 h-6" />
         </div>
+        <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">AI Query Studio</h1>
+        <p className="text-sm text-slate-500 mt-2">Generate deep insights from your institution's ERP data instantly.</p>
       </div>
 
-      {/* 3-PANEL QUERY STUDIO LAYOUT */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start min-h-[calc(100vh-210px)]">
-        {/* LEFT SIDEBAR - DATA SOURCES (3 COLUMNS) */}
-        <div className="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs space-y-3">
-          <h3 className="font-extrabold text-xs text-slate-900 dark:text-slate-100 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 pb-2 flex items-center gap-1.5">
-            <Database className="w-4 h-4 text-blue-600 dark:text-blue-400" /> Data Sources
-          </h3>
+      {/* PROGRESS STEPPER */}
+      <div className="flex items-center justify-center gap-2 mb-12 text-sm font-semibold">
+        {[1, 2, 3, 4].map((s) => (
+          <React.Fragment key={s}>
+            <div className={`flex items-center justify-center w-8 h-8 rounded-full border-2 transition-colors ${
+              step === s ? 'border-blue-600 bg-blue-600 text-white' : 
+              step > s ? 'border-blue-600 bg-white dark:bg-slate-900 text-blue-600' : 
+              'border-slate-200 dark:border-slate-800 text-slate-400 bg-transparent'
+            }`}>
+              {step > s ? <CheckCircle2 className="w-4 h-4" /> : s}
+            </div>
+            {s < 4 && (
+              <div className={`w-12 h-0.5 ${step > s ? 'bg-blue-600' : 'bg-slate-200 dark:bg-slate-800'}`} />
+            )}
+          </React.Fragment>
+        ))}
+      </div>
 
-          <div className="space-y-1 text-xs font-semibold">
-            {['Events & Workshops', 'Research & Publications', 'Students & Placements', 'Faculty Directory', 'Document Repository', 'NAAC Criteria 1–7'].map((source) => {
-              const sourceKey = source.split(' ')[0];
-              const isSelected = selectedSource === sourceKey;
-              return (
-                <button
-                  key={source}
-                  onClick={() => setSelectedSource(sourceKey)}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between transition-all ${
-                    isSelected
-                      ? 'bg-blue-600 text-white font-bold shadow-xs'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
+      {/* STEP 1: QUERY */}
+      {step === 1 && (
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-6">What would you like to know?</h2>
+            <textarea
+              rows={4}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Ask anything (e.g. Show top cited faculty papers in CSE for AY 2025-26)..."
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 rounded-xl p-4 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 resize-none mb-6 transition-all"
+            />
+
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div>
+                <button 
+                  onClick={() => setExamplesOpen(!examplesOpen)}
+                  className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
                 >
-                  <span>{source}</span>
-                  {isSelected && <CheckCircle2 className="w-4 h-4" />}
+                  Example Queries <ChevronDown className={`w-3.5 h-3.5 transition-transform ${examplesOpen ? 'rotate-180' : ''}`} />
                 </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* CENTER PANEL - NATURAL LANGUAGE QUERY & RESULTS (6 COLUMNS) */}
-        <div className="lg:col-span-6 space-y-4">
-          {/* QUERY INPUT CARD */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs space-y-3">
-            <label className="font-extrabold text-xs text-slate-900 dark:text-slate-100 block">Natural Language ERP Query Prompt:</label>
-
-            <div className="relative">
-              <textarea
-                rows={3}
-                value={queryInput}
-                onChange={(e) => setQueryInput(e.target.value)}
-                placeholder="Ask anything (e.g. Show top cited faculty papers in CSE for AY 2025-26)..."
-                className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded-xl p-3 text-xs outline-none focus:border-blue-600 font-medium"
-              />
+                {examplesOpen && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {promptChips.map(chip => (
+                      <button key={chip} onClick={() => setQuery(chip)} className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
               <button
-                onClick={handleExecute}
-                disabled={isExecuting}
-                className="absolute right-3 bottom-3 px-4 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 shadow-xs flex items-center gap-1.5"
+                onClick={handleNext}
+                disabled={!query.trim()}
+                className="px-6 py-2.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold rounded-lg hover:bg-slate-800 dark:hover:bg-slate-100 transition-colors disabled:opacity-50 flex items-center gap-2 shrink-0"
               >
-                <Send className="w-3.5 h-3.5" /> {isExecuting ? 'Processing...' : 'Run Query'}
+                Next <ChevronRight className="w-4 h-4" />
               </button>
             </div>
+          </div>
+        </div>
+      )}
 
-            {/* SUGGESTED PROMPT CHIPS */}
-            <div>
-              <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 block mb-1.5">SUGGESTED PROMPTS:</span>
-              <div className="flex flex-wrap gap-1.5">
-                {promptChips.map((chip, idx) => (
+      {/* STEP 2: SOURCE */}
+      {step === 2 && (
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-6 flex items-center gap-2">
+              <Database className="w-5 h-5 text-slate-400" /> Select Primary Data Source
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
+              {DATA_SOURCES.map(src => (
+                <button
+                  key={src}
+                  onClick={() => setSource(src)}
+                  className={`p-4 rounded-xl border text-left font-medium text-sm transition-all ${
+                    source === src 
+                      ? 'border-blue-600 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 ring-1 ring-blue-600' 
+                      : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                  }`}
+                >
+                  {src}
+                </button>
+              ))}
+            </div>
+            <div className="flex justify-between">
+              <button onClick={handleBack} className="px-5 py-2.5 font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 transition-colors">Back</button>
+              <button onClick={handleNext} className="px-6 py-2.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold rounded-lg hover:bg-slate-800 dark:hover:bg-slate-100 transition-colors flex items-center gap-2">
+                Next <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 3: FORMAT */}
+      {step === 3 && (
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-sm">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-6 flex items-center gap-2">
+              <FileText className="w-5 h-5 text-slate-400" /> Select Output Format
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+              {OUTPUT_TYPES.map(opt => {
+                const Icon = opt.icon;
+                return (
                   <button
-                    key={idx}
-                    onClick={() => setQueryInput(chip)}
-                    className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-[11px] font-medium rounded-full border border-slate-200 dark:border-slate-700 transition-all text-left"
+                    key={opt.id}
+                    onClick={() => setOutputType(opt.id)}
+                    className={`p-5 rounded-xl border flex items-center gap-4 text-left transition-all ${
+                      outputType === opt.id 
+                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 ring-1 ring-blue-600' 
+                        : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                    }`}
                   >
-                    {chip}
+                    <Icon className="w-6 h-6 opacity-70" />
+                    <span className="font-semibold text-sm">{opt.label}</span>
                   </button>
-                ))}
-              </div>
+                )
+              })}
+            </div>
+            <div className="flex justify-between">
+              <button onClick={handleBack} className="px-5 py-2.5 font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 transition-colors">Back</button>
+              <button onClick={handleExecute} disabled={isExecuting} className="px-6 py-2.5 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 shadow-xs">
+                {isExecuting ? 'Running...' : 'Run Query'} <Send className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 4: RESULTS */}
+      {step === 4 && (
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-4">
+          
+          <div className="flex items-center justify-between">
+            <button onClick={() => setStep(1)} className="text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 transition-colors">
+              &larr; New Query
+            </button>
+            <div className="relative">
+              <button onClick={() => setExportOpen(!exportOpen)} className="p-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                <MoreVertical className="w-5 h-5" />
+              </button>
+              {exportOpen && (
+                <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl overflow-hidden z-10 p-1">
+                  <button onClick={() => { showToast('Copied', 'info'); setExportOpen(false); }} className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded flex items-center gap-2"><Copy className="w-3.5 h-3.5"/> Copy to Clipboard</button>
+                  <button onClick={() => { showToast('PDF Exported', 'success'); setExportOpen(false); }} className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded flex items-center gap-2"><FileText className="w-3.5 h-3.5"/> Export as PDF</button>
+                  <button onClick={() => { showToast('Excel Exported', 'success'); setExportOpen(false); }} className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded flex items-center gap-2"><FileSpreadsheet className="w-3.5 h-3.5"/> Download Excel</button>
+                  <button onClick={() => { showToast('PPTX Exported', 'success'); setExportOpen(false); }} className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded flex items-center gap-2"><Presentation className="w-3.5 h-3.5"/> Send to Slides</button>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* DYNAMIC RESULT ADAPTER VIEW */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="font-extrabold text-xs text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> Formatted Result ({outputType} Mode)
-              </h3>
-              <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Source: {selectedSource} • Executed in 0.24s</span>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+            
+            {/* TABS */}
+            <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 overflow-x-auto">
+              {OUTPUT_TYPES.map(opt => (
+                <button
+                  key={opt.id}
+                  onClick={() => setOutputType(opt.id)}
+                  className={`px-6 py-4 text-sm font-semibold border-b-2 whitespace-nowrap transition-colors ${
+                    outputType === opt.id 
+                      ? 'border-blue-600 text-blue-600' 
+                      : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
 
-            {/* INTERACTIVE TABLE MODE */}
-            {outputType === 'Table' && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+            <div className="p-6 overflow-x-auto">
+              {outputType === 'Table' && (
+                <table className="w-full text-left text-sm">
+                  <thead className="text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                     <tr>
-                      <th className="py-2 px-3 font-semibold">Title</th>
-                      <th className="py-2 px-3 font-semibold">Authors</th>
-                      <th className="py-2 px-3 font-semibold">Journal</th>
-                      <th className="py-2 px-3 font-semibold">Citations</th>
-                      <th className="py-2 px-3 font-semibold">Dept</th>
+                      <th className="pb-3 font-semibold px-2">Title</th>
+                      <th className="pb-3 font-semibold px-2">Authors</th>
+                      <th className="pb-3 font-semibold px-2">Journal</th>
+                      <th className="pb-3 font-semibold px-2">Citations</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
                     {PUBLICATIONS_DATA.map((p) => (
-                      <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                        <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-slate-100">{p.title}</td>
-                        <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{p.authors}</td>
-                        <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">{p.journal}</td>
-                        <td className="py-2.5 px-3 font-bold text-blue-600 dark:text-blue-400">{p.citations}</td>
-                        <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-slate-100">{p.dept}</td>
+                      <tr key={p.id}>
+                        <td className="py-4 px-2 font-medium text-slate-900 dark:text-slate-100">{p.title}</td>
+                        <td className="py-4 px-2 text-slate-600 dark:text-slate-400">{p.authors}</td>
+                        <td className="py-4 px-2 text-slate-600 dark:text-slate-400">{p.journal}</td>
+                        <td className="py-4 px-2 font-semibold text-slate-900 dark:text-slate-100">{p.citations}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
-            )}
+              )}
 
-            {/* SUMMARY MODE */}
-            {outputType === 'Summary' && (
-              <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-xs leading-relaxed space-y-2 text-slate-800 dark:text-slate-200">
-                <h4 className="font-bold text-slate-900 dark:text-slate-100">Executive Summary — Computer Science & Engg (AY 2025-26)</h4>
-                <p>
-                  During the academic year 2025-26, the Department of Computer Science & Engineering recorded a total of <strong>142 Scopus indexed publications</strong>, with 42 papers in Q1 high-impact IEEE and ACM journals.
-                </p>
-                <p>
-                  Key research contributors include Dr. Rajesh Sharma and Dr. Arvind Kumar, with total extramural research funding exceeding <strong>₹70.5 Lakhs</strong>.
-                </p>
-              </div>
-            )}
-
-            {/* CHART MODE */}
-            {outputType === 'Chart' && (
-              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-800 text-center space-y-2 text-xs">
-                <div className="font-bold text-slate-900 dark:text-slate-100">Publication Output Chart (2022–2026)</div>
-                <div className="h-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg flex items-end justify-around p-4">
-                  <div className="w-12 bg-blue-500 rounded-t h-[40%]" />
-                  <div className="w-12 bg-blue-500 rounded-t h-[60%]" />
-                  <div className="w-12 bg-blue-500 rounded-t h-[75%]" />
-                  <div className="w-12 bg-blue-600 rounded-t h-[90%]" />
-                  <div className="w-12 bg-emerald-600 rounded-t h-[100%]" />
+              {outputType === 'Summary' && (
+                <div className="prose prose-sm dark:prose-invert max-w-none text-slate-700 dark:text-slate-300">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-4">Executive Summary</h3>
+                  <p>Based on the query regarding "{query}", the system processed data from the <strong>{source}</strong> module.</p>
+                  <p>The query returned a robust set of publication data across multiple departments. The highest citation counts were observed in IEEE indexed journals within the Computer Science domain.</p>
                 </div>
-              </div>
-            )}
-          </div>
-        </div>
+              )}
 
-        {/* RIGHT SIDEBAR - OUTPUT OPTIONS & EXPORT (3 COLUMNS) */}
-        <div className="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs space-y-4">
-          <h3 className="font-extrabold text-xs text-slate-900 dark:text-slate-100 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 pb-2">
-            Output Type Selector
-          </h3>
+              {outputType === 'Chart' && (
+                <div className="h-64 flex flex-col items-center justify-center text-slate-400 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl m-4 bg-slate-50 dark:bg-slate-900/50">
+                  <BarChart2 className="w-12 h-12 mb-3 text-slate-300 dark:text-slate-600" />
+                  <p className="font-medium text-sm text-slate-500">Visual Analytics View selected.</p>
+                </div>
+              )}
 
-          <div className="space-y-1.5 text-xs font-semibold">
-            {[
-              { label: 'Interactive Table', type: 'Table', icon: Table },
-              { label: 'Summary Text', type: 'Summary', icon: FileText },
-              { label: 'Charts & Analytics', type: 'Chart', icon: BarChart2 },
-              { label: 'Timeline View', type: 'Timeline', icon: Clock },
-            ].map((opt) => {
-              const Icon = opt.icon;
-              const isSelected = outputType === opt.type;
-              return (
-                <button
-                  key={opt.type}
-                  onClick={() => setOutputType(opt.type as any)}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center gap-2.5 transition-all ${
-                    isSelected
-                      ? 'bg-emerald-600 text-white font-bold shadow-xs'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
-            <h3 className="font-extrabold text-xs text-slate-900 dark:text-slate-100 uppercase tracking-wider">Export & Share</h3>
-
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <button onClick={() => showToast('Export PDF', 'success', 'PDF file generated.')} className="p-2 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
-                <FileText className="w-3.5 h-3.5 text-red-600 dark:text-red-400" /> PDF
-              </button>
-              <button onClick={() => showToast('Export Excel', 'success', 'XLSX workbook downloaded.')} className="p-2 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
-                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Excel
-              </button>
-              <button onClick={() => showToast('Export PPTX', 'success', 'Slide deck ready for presentation.')} className="p-2 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
-                <Presentation className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> PPTX
-              </button>
-              <button onClick={handleCopy} className="p-2 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />} Copy
-              </button>
+              {outputType === 'Timeline' && (
+                <div className="space-y-6 px-4 py-2">
+                  <div className="flex gap-4">
+                    <div className="flex flex-col items-center">
+                      <div className="w-3 h-3 rounded-full bg-blue-600" />
+                      <div className="w-px h-full bg-slate-200 dark:bg-slate-800 my-2" />
+                    </div>
+                    <div className="pb-4">
+                      <p className="font-semibold text-sm text-slate-900 dark:text-slate-100">Quantum Federated Learning Paper Published</p>
+                      <p className="text-xs text-slate-500 mt-1">2025 • IEEE Transactions</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-4">
+                    <div className="flex flex-col items-center">
+                      <div className="w-3 h-3 rounded-full bg-slate-300 dark:bg-slate-700" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-sm text-slate-900 dark:text-slate-100">Neuromorphic Hardware Patent</p>
+                      <p className="text-xs text-slate-500 mt-1">2024 • Patent Granted</p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
-      </div>
+      )}
+      
     </div>
+  );
+}
+
+export default function AIWorkspacePage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-slate-500">Loading AI Workspace...</div>}>
+      <AIWorkspaceContent />
+    </Suspense>
   );
 }

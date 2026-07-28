@@ -3,13 +3,16 @@
 import React, { useState, useEffect, memo, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { GraduationCap, Search, Bell, UserCog, Sun, Moon } from 'lucide-react';
+import { GraduationCap, Search, Bell, Menu, SlidersHorizontal, Sun, Moon } from 'lucide-react';
 import { useTheme } from '@/components/common/ThemeProvider';
+import { useLayoutState } from '@/components/layout/LayoutContext';
+import { useAuth } from '@/components/auth/AuthContext';
 
 const Header = memo(function Header() {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
-  const [currentRole, setCurrentRole] = useState('PRINCIPAL');
+  const { toggleSidebar, toggleFilter } = useLayoutState();
+  const { userRole } = useAuth();
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
@@ -26,32 +29,25 @@ const Header = memo(function Header() {
   const closeSearch = useCallback(() => setSearchOpen(false), []);
   const openSearch = useCallback(() => setSearchOpen(true), []);
 
-  const roleProfiles: Record<string, { name: string; role: string }> = {
-    PRINCIPAL: { name: 'Dr. Rahul Sharma', role: 'Principal & Director' },
-    HOD: { name: 'Dr. Arvind Kumar', role: 'Head of Dept (CSE)' },
-    FACULTY: { name: 'Dr. Rajesh Sharma', role: 'Associate Professor' },
-    IQAC: { name: 'Dr. Meenakshi S.', role: 'IQAC Coordinator' },
-    ADMIN: { name: 'System Admin', role: 'Super Administrator' },
-  };
-
-  const navLinks = [
-    { label: 'Dashboard', href: '/' },
-    { label: 'Academics', href: '/academics' },
-    { label: 'Faculty', href: '/faculty' },
-    { label: 'Research', href: '/research' },
-    { label: 'Students', href: '/students' },
-    { label: 'Events', href: '/events' },
-    { label: 'Documents', href: '/documents' },
-    { label: 'Reports', href: '/reports' },
-    { label: 'NAAC', href: '/naac' },
-    { label: 'Admin', href: '/admin' },
-    { label: 'AI Studio', href: '/ai-workspace' },
-  ];
+  const profileName = userRole === 'PRINCIPAL' ? 'Dr. Rahul Sharma' 
+    : userRole === 'HOD' ? 'Dr. Arvind Kumar' 
+    : 'Prof. Aditi Verma';
+    
+  const profileRole = userRole === 'PRINCIPAL' ? 'Principal & Director' 
+    : userRole === 'HOD' ? 'Head of Department' 
+    : 'Faculty Member';
 
   return (
     <>
-      <header className="h-[60px] bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-5 sticky top-0 z-40 transition-colors">
-        <div className="flex items-center gap-6">
+      <header className="h-[60px] bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-40 transition-colors">
+        <div className="flex items-center gap-4">
+          <button
+            onClick={toggleSidebar}
+            className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          
           <Link href="/" prefetch={true} className="flex items-center gap-2.5 text-slate-900 dark:text-slate-100 font-bold text-sm">
             <div className="w-8 h-8 bg-blue-600 text-white rounded flex items-center justify-center font-bold text-base shadow-xs">
               <GraduationCap className="w-5 h-5" />
@@ -61,30 +57,9 @@ const Header = memo(function Header() {
               <span className="text-[10px] text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-slate-800 border border-blue-200 dark:border-slate-700 px-1.5 py-0.2 rounded font-semibold">ERP v4.2</span>
             </div>
           </Link>
-
-          {/* TOP MODULES NAV */}
-          <nav className="hidden xl:flex items-center gap-1">
-            {navLinks.map((link) => {
-              const isActive = pathname === link.href || (link.href !== '/' && pathname.startsWith(link.href));
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  prefetch={true}
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                    isActive
-                      ? 'bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400 font-bold'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-          </nav>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           {/* GLOBAL SEARCH TRIGGER */}
           <button
             onClick={openSearch}
@@ -97,21 +72,14 @@ const Header = memo(function Header() {
             <kbd className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold px-1 rounded">Ctrl K</kbd>
           </button>
 
-          {/* ROLE SWITCHER */}
-          <div className="hidden sm:flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded text-xs font-semibold">
-            <UserCog className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-            <select
-              value={currentRole}
-              onChange={(e) => setCurrentRole(e.target.value)}
-              className="bg-transparent border-none text-blue-700 dark:text-blue-400 font-bold outline-none cursor-pointer text-xs"
-            >
-              <option value="PRINCIPAL">Principal / Director</option>
-              <option value="HOD">HOD (CSE)</option>
-              <option value="FACULTY">Faculty Member</option>
-              <option value="IQAC">IQAC Coordinator</option>
-              <option value="ADMIN">System Admin</option>
-            </select>
-          </div>
+          {/* FILTER TOGGLE BUTTON */}
+          <button
+            onClick={toggleFilter}
+            className="p-1.5 rounded-md text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition-colors cursor-pointer"
+            title="Global Filters"
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+          </button>
 
           {/* LIGHT / DARK MODE TOGGLE BUTTON */}
           <button
@@ -141,9 +109,9 @@ const Header = memo(function Header() {
             />
             <div className="text-left hidden md:block">
               <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 leading-tight">
-                {roleProfiles[currentRole]?.name}
+                {profileName}
               </div>
-              <div className="text-[10px] text-slate-500 dark:text-slate-400">{roleProfiles[currentRole]?.role}</div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400">{profileRole}</div>
             </div>
           </div>
         </div>

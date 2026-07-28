@@ -3,6 +3,7 @@
 import React, { memo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useLayoutState } from '@/components/layout/LayoutContext';
 import {
   LayoutDashboard,
   Sparkles,
@@ -16,6 +17,7 @@ import {
   Award,
   Sliders,
   LucideIcon,
+  X,
 } from 'lucide-react';
 
 interface NavItem {
@@ -73,67 +75,87 @@ const navGroups: NavGroup[] = [
 
 const Sidebar = memo(function Sidebar() {
   const pathname = usePathname();
+  const { isSidebarOpen, closeSidebar } = useLayoutState();
 
   return (
-    <aside className="w-60 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between p-3.5 shrink-0 min-h-[calc(100vh-60px)] transition-colors hidden md:flex">
-      <div className="space-y-4">
-        {navGroups.map((group) => (
-          <div key={group.title} className="space-y-1">
-            <div className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-2.5 py-1">
-              {group.title}
-            </div>
-            {group.items.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  prefetch={true}
-                  className={`flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                    isActive
-                      ? 'bg-blue-600 text-white font-bold shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4" />
-                    <span>{item.label}</span>
-                  </span>
-                  {item.badge && (
-                    <span className="bg-emerald-500 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-md uppercase">
-                      {item.badge}
-                    </span>
-                  )}
-                  {item.count && !item.badge && (
-                    <span
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+    <>
+      {/* Backdrop overlay */}
+      <div 
+        className={`fixed inset-0 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-sm z-40 transition-opacity duration-200 ${isSidebarOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`} 
+        onClick={closeSidebar} 
+      />
+
+      {/* Drawer */}
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between transition-transform duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="flex-1 overflow-y-auto">
+          <div className="flex items-center justify-between mb-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Navigation Menu</span>
+            <button onClick={closeSidebar} className="p-1.5 rounded-md text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition-colors cursor-pointer">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          
+          <div className="space-y-6">
+            {navGroups.map((group) => (
+              <div key={group.title} className="space-y-1">
+                <div className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-2.5 py-1">
+                  {group.title}
+                </div>
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      prefetch={true}
+                      onClick={closeSidebar}
+                      className={`flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                         isActive
-                          ? 'bg-blue-700 text-white'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                          ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100'
+                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200'
                       }`}
                     >
-                      {item.count}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
+                      <span className="flex items-center gap-2.5">
+                        <Icon className="w-4 h-4" />
+                        <span>{item.label}</span>
+                      </span>
+                      {item.badge && (
+                        <span className="bg-blue-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-md uppercase shadow-xs">
+                          {item.badge}
+                        </span>
+                      )}
+                      {item.count && !item.badge && (
+                        <span
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                            isActive
+                              ? 'bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          {item.count}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </div>
 
-      {/* FOOTER PROGRESS CARD */}
-      <div className="pt-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
-        <div className="flex justify-between items-center mb-1">
-          <span className="font-bold">NAAC SSR Progress</span>
-          <span className="font-extrabold text-emerald-600 dark:text-emerald-400">91.8%</span>
+        {/* FOOTER PROGRESS CARD */}
+        <div className="pt-4 mt-4 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="flex justify-between items-center mb-2">
+            <span className="font-semibold">NAAC SSR Readiness</span>
+            <span className="font-semibold text-slate-900 dark:text-slate-100">91.8%</span>
+          </div>
+          <div className="w-full h-1 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div className="w-[91.8%] h-full bg-slate-900 dark:bg-slate-100 rounded-full" />
+          </div>
         </div>
-        <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-          <div className="w-[91.8%] h-full bg-emerald-600 dark:bg-emerald-500 rounded-full" />
-        </div>
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 });
 
