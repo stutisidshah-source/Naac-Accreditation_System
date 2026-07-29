@@ -4,13 +4,17 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  Sparkles, TrendingUp, AlertCircle, FileText, Users, Award, BookOpen, 
+  Sparkles, TrendingUp, AlertCircle, FileText, Users, Award, BookOpen,
   Clock, Plus, UploadCloud, Search, CheckCircle2, ChevronRight, LogOut, Calendar
 } from 'lucide-react';
-import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import dynamic from 'next/dynamic';
 import { useAuth } from '@/components/auth/AuthContext';
 import { useLayoutState } from '@/components/layout/LayoutContext';
-import { PUBLICATION_TRENDS } from '@/lib/mockData';
+
+const DashboardCharts = dynamic(() => import('@/components/dashboard/DashboardCharts'), {
+  ssr: false,
+  loading: () => <div className="h-[300px] bg-slate-100 dark:bg-slate-800 rounded-xl animate-pulse w-full"></div>
+});
 
 const ENROLLMENT_TRENDS = [
   { year: '2022', students: 3800 },
@@ -19,18 +23,10 @@ const ENROLLMENT_TRENDS = [
   { year: '2025', students: 4280 },
 ];
 
-const DEPT_COMPARISON = [
-  { name: 'CSE', score: 94 },
-  { name: 'ECE', score: 88 },
-  { name: 'MECH', score: 82 },
-  { name: 'CIVIL', score: 79 },
-  { name: 'EE', score: 85 },
-];
-
 export default function DashboardPage() {
   const router = useRouter();
-  const { userRole, logout } = useAuth();
-  const { toggleQuickAction } = useLayoutState();
+  const { userRole } = useAuth();
+  const { openQuickAction } = useLayoutState();
   const [aiQuery, setAiQuery] = useState('');
 
   const handleAISearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -42,67 +38,41 @@ export default function DashboardPage() {
   const roleDisplay = userRole === 'PRINCIPAL' ? 'Principal & Director' 
     : userRole === 'HOD' ? 'Head of Department' 
     : 'Faculty Member';
+    
+  const profileName = userRole === 'PRINCIPAL' ? 'Dr. Rahul Sharma' 
+    : userRole === 'HOD' ? 'Dr. Arvind Kumar' 
+    : 'Prof. Aditi Verma';
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto pb-10">
+    <div className="space-y-8 max-w-7xl mx-auto pb-10">
       
-      {/* HEADER & GLOBAL AI SEARCH */}
-      <div className="flex flex-col gap-6 pb-6 border-b border-slate-200 dark:border-slate-800">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2">
-              Welcome back, Dr. Rahul Sharma
-            </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-2">
-              <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-2 py-0.5 rounded text-xs font-bold">{roleDisplay}</span> 
-              • NAAC Grade A++ Track
-            </p>
-          </div>
-          <button onClick={logout} className="text-xs font-semibold text-slate-500 hover:text-red-600 transition-colors flex items-center gap-1">
-            <LogOut className="w-3.5 h-3.5" /> Sign Out
-          </button>
-        </div>
-
-        {/* Global AI Search Bar */}
-        <div className="relative group w-full max-w-3xl">
-          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-            <Sparkles className="h-5 w-5 text-blue-500" />
-          </div>
-          <input
-            type="text"
-            value={aiQuery}
-            onChange={(e) => setAiQuery(e.target.value)}
-            onKeyDown={handleAISearch}
-            className="block w-full pl-12 pr-4 py-4 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-2xl text-sm font-medium text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 shadow-sm transition-all"
-            placeholder="Ask AI: e.g. 'Show all Smart India Hackathon winners from 2024...'"
-          />
-          <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
-            <kbd className="hidden sm:inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded text-[10px] font-bold text-slate-500 dark:text-slate-400">
-              ENTER &crarr;
-            </kbd>
-          </div>
-        </div>
+      {/* 1. PAGE HEADER */}
+      <div className="flex flex-col gap-2 pb-2">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2">
+          Welcome back, {profileName}
+        </h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-2">
+          <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-2 py-0.5 rounded text-xs font-bold">{roleDisplay}</span> 
+          • NAAC Grade A++ Track
+        </p>
       </div>
 
-      {/* QUICK ACTIONS HUB */}
+      {/* 2. QUICK ACTIONS HUB */}
       <div>
-        <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2 uppercase tracking-wider">
-          <Plus className="w-4 h-4 text-blue-600" /> Quick Actions
-        </h3>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
           {[
-            { label: 'Add Event', icon: Calendar },
-            { label: 'Upload Doc', icon: UploadCloud },
-            { label: 'Add Paper', icon: BookOpen },
-            { label: 'Add Achievement', icon: Award },
-            { label: 'Placement', icon: Users },
-            { label: 'Generate Report', icon: FileText }
+            { id: 'event', label: 'Add Event', icon: Calendar },
+            { id: 'document', label: 'Upload Doc', icon: UploadCloud },
+            { id: 'research', label: 'Add Paper', icon: BookOpen },
+            { id: 'achievement', label: 'Add Achievement', icon: Award },
+            { id: 'placement', label: 'Placement', icon: Users },
+            { id: 'report', label: 'Generate Report', icon: FileText }
           ].map((action, idx) => {
             const Icon = action.icon;
             return (
               <button
                 key={idx}
-                onClick={toggleQuickAction}
+                onClick={() => openQuickAction(action.id)}
                 className="flex flex-col items-center justify-center p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl hover:border-blue-500 hover:shadow-md transition-all group cursor-pointer"
               >
                 <div className="w-10 h-10 rounded-full bg-slate-50 dark:bg-slate-800 flex items-center justify-center mb-3 group-hover:bg-blue-50 dark:group-hover:bg-blue-900/30 transition-colors">
@@ -117,8 +87,31 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* CORE KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      {/* 3. FULL-WIDTH AI QUERY BAR */}
+      <div className="relative group w-full transition-all duration-300">
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-100 via-indigo-50 to-purple-100 dark:from-blue-900/30 dark:via-indigo-900/20 dark:to-purple-900/30 rounded-3xl blur-md opacity-60 group-hover:opacity-100 pointer-events-none transition-opacity duration-500" />
+        
+        <div className="relative flex items-center bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200 dark:border-slate-700 focus-within:border-blue-500 dark:focus-within:border-blue-500 rounded-3xl shadow-sm hover:shadow-md transition-all overflow-hidden p-2 min-h-[64px]">
+          <Sparkles className="w-5 h-5 text-indigo-500 ml-4 mr-3" />
+          <input
+            type="text"
+            value={aiQuery}
+            onChange={(e) => setAiQuery(e.target.value)}
+            onKeyDown={handleAISearch}
+            placeholder="Ask anything about your institution, documents, research, students or NAAC records..."
+            className="flex-1 bg-transparent text-slate-900 dark:text-slate-100 py-3 text-base outline-none placeholder:text-slate-400/80 font-medium"
+          />
+          <div className="flex items-center gap-3 pr-4">
+            <kbd className="hidden sm:inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400">
+              Ctrl K
+            </kbd>
+            <Search className="w-5 h-5 text-slate-400" />
+          </div>
+        </div>
+      </div>
+
+      {/* 4. CORE KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 pt-4">
         <div className="flex flex-col bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-500 dark:text-slate-400 mb-2">
             <Award className="w-4 h-4 text-emerald-500" /> NAAC Readiness
@@ -160,56 +153,10 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* CHARTS ROW */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="font-semibold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-slate-400" /> Research Trends
-            </h3>
-            <span className="text-xs font-medium text-slate-500 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">2022–2026</span>
-          </div>
-          <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={PUBLICATION_TRENDS}>
-                <defs>
-                  <linearGradient id="colorScopus" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#2563eb" stopOpacity={0.1}/>
-                    <stop offset="95%" stopColor="#2563eb" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                <XAxis dataKey="year" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '8px', fontSize: '12px', color: '#0f172a' }} />
-                <Area type="monotone" dataKey="scopus" stroke="#2563eb" fillOpacity={1} fill="url(#colorScopus)" strokeWidth={2} />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+      {/* 5. CHARTS ROW */}
+      <DashboardCharts />
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="font-semibold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Award className="w-4 h-4 text-slate-400" /> Dept Readiness
-            </h3>
-            <span className="text-xs font-medium text-slate-500 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">Criteria 1-7 Avg</span>
-          </div>
-          <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={DEPT_COMPARISON} layout="vertical" margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={true} vertical={false} />
-                <XAxis type="number" hide />
-                <YAxis dataKey="name" type="category" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
-                <Tooltip cursor={{fill: 'transparent'}} contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '8px', fontSize: '12px', color: '#0f172a' }} />
-                <Bar dataKey="score" fill="#0f172a" radius={[0, 4, 4, 0]} barSize={24} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-
-      {/* TASKS & EVENTS ROW */}
+      {/* 6. TASKS & EVENTS ROW */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* Pending Approvals */}
