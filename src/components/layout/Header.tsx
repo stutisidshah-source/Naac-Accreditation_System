@@ -107,6 +107,19 @@ const Header = memo(function Header() {
             <kbd className="hidden sm:inline-block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold px-1.5 py-0.5 rounded text-slate-500 dark:text-slate-400">Ctrl K</kbd>
           </button>
 
+          {/* LIGHT / DARK MODE TOGGLE BUTTON */}
+          <button
+            onClick={toggleTheme}
+            aria-label="Toggle Light/Dark Theme"
+            className="w-8 h-8 rounded border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4 text-amber-400" />
+            ) : (
+              <Moon className="w-4 h-4 text-slate-600" />
+            )}
+          </button>
+
           {/* NOTIFICATION BELL */}
           <button className="w-8 h-8 rounded border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 relative transition-colors cursor-pointer">
             <Bell className="w-4 h-4" />
