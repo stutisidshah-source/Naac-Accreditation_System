@@ -73,7 +73,7 @@ export default function DashboardPage() {
               <button
                 key={idx}
                 onClick={() => openQuickAction(action.id)}
-                className="flex flex-col items-center justify-center p-4 bg-gradient-to-b from-slate-50 to-slate-100/50 dark:from-slate-900 dark:to-slate-900/50 border border-slate-200/80 dark:border-slate-800 rounded-xl hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-sm transition-all group cursor-pointer"
+                className="flex flex-col items-center justify-center p-4 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl hover:border-blue-400 dark:hover:border-blue-500 hover:shadow-md transition-all group cursor-pointer shadow-sm"
               >
                 <div className="w-10 h-10 rounded-full bg-slate-50 dark:bg-slate-800 flex items-center justify-center mb-3 group-hover:bg-blue-50 dark:group-hover:bg-blue-900/30 transition-colors">
                   <Icon className="w-5 h-5 text-slate-600 dark:text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400" />
@@ -89,23 +89,23 @@ export default function DashboardPage() {
 
       {/* 3. FULL-WIDTH AI QUERY BAR */}
       <div className="relative group w-full transition-all duration-300 mb-4">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-100 via-indigo-50 to-purple-100 dark:from-blue-900/20 dark:via-indigo-900/20 dark:to-purple-900/20 rounded-3xl blur-md opacity-40 group-hover:opacity-70 transition-opacity duration-500" />
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-200 via-indigo-200 to-purple-200 dark:from-blue-600/30 dark:via-indigo-600/30 dark:to-purple-600/30 rounded-3xl blur-md opacity-50 group-hover:opacity-80 transition-opacity duration-500" />
         
-        <div className="relative flex items-center bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 dark:from-slate-900/90 dark:via-slate-900 dark:to-slate-900/90 backdrop-blur-md rounded-3xl shadow-sm hover:shadow-md transition-all overflow-hidden p-2 min-h-[64px] border border-slate-200 dark:border-slate-800 focus-within:border-blue-300 dark:focus-within:border-indigo-500/50 focus-within:ring-4 focus-within:ring-blue-500/10 dark:focus-within:ring-indigo-500/10">
-          <Sparkles className="w-5 h-5 text-indigo-500 dark:text-indigo-400 ml-4 mr-3" />
+        <div className="relative flex items-center bg-gradient-to-r from-blue-50/90 via-indigo-50/90 to-purple-50/90 dark:from-slate-900/95 dark:via-slate-900/95 dark:to-slate-900/95 backdrop-blur-xl rounded-3xl shadow-md hover:shadow-lg transition-all overflow-hidden p-2 min-h-[64px] border border-blue-100/50 dark:border-slate-700 focus-within:border-blue-400 dark:focus-within:border-indigo-500 focus-within:ring-4 focus-within:ring-blue-500/20 dark:focus-within:ring-indigo-500/20">
+          <Sparkles className="w-5 h-5 text-indigo-600 dark:text-indigo-400 ml-4 mr-3" />
           <input
             type="text"
             value={aiQuery}
             onChange={(e) => setAiQuery(e.target.value)}
             onKeyDown={handleAISearch}
             placeholder="Ask anything about your institution, documents, research, students or NAAC records..."
-            className="flex-1 bg-transparent text-slate-900 dark:text-slate-100 py-3 text-base outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 font-medium"
+            className="flex-1 bg-transparent text-slate-900 dark:text-slate-100 py-3 text-base outline-none placeholder:text-slate-500 dark:placeholder:text-slate-400 font-medium"
           />
           <div className="flex items-center gap-3 pr-4">
-            <kbd className="hidden sm:inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400">
+            <kbd className="hidden sm:inline-flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 shadow-sm">
               Ctrl K
             </kbd>
-            <Search className="w-5 h-5 text-slate-400 dark:text-slate-500" />
+            <Search className="w-5 h-5 text-indigo-400 dark:text-slate-400" />
           </div>
         </div>
       </div>
