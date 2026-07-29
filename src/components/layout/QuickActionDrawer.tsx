@@ -1,13 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
-import { X, UploadCloud, FileText, CheckCircle2 } from 'lucide-react';
+import React from 'react';
+import { X, UploadCloud, CheckCircle2 } from 'lucide-react';
 import { useLayoutState } from '@/components/layout/LayoutContext';
 
 export default function QuickActionDrawer() {
-  const { quickActionOpen, closeQuickAction } = useLayoutState();
-  const [step, setStep] = useState<1 | 2>(1);
-  const [selectedAction, setSelectedAction] = useState<string | null>(null);
+  const { quickActionOpen, activeQuickAction, closeQuickAction } = useLayoutState();
 
   const actions = [
     { id: 'event', label: 'Add Event / Workshop' },
@@ -18,19 +16,10 @@ export default function QuickActionDrawer() {
     { id: 'report', label: 'Generate Ad-hoc Report' }
   ];
 
-  const handleActionSelect = (id: string) => {
-    setSelectedAction(id);
-    setStep(2);
-  };
-
-  const reset = () => {
-    setStep(1);
-    setSelectedAction(null);
-  };
+  const currentActionLabel = actions.find(a => a.id === activeQuickAction)?.label || 'Upload Details';
 
   const handleClose = () => {
     closeQuickAction();
-    setTimeout(reset, 300); // reset after animation
   };
 
   return (
@@ -45,7 +34,7 @@ export default function QuickActionDrawer() {
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-800">
           <div className="font-bold text-slate-900 dark:text-slate-100">
-            {step === 1 ? 'Quick Actions' : 'Upload Details'}
+            {currentActionLabel}
           </div>
           <button onClick={handleClose} className="p-1.5 rounded-md text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition-colors">
             <X className="w-5 h-5" />
@@ -54,63 +43,92 @@ export default function QuickActionDrawer() {
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
-          
-          {step === 1 && (
-            <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-              <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">Select an action to perform directly from your dashboard.</p>
-              <div className="grid grid-cols-1 gap-2">
-                {actions.map(act => (
-                  <button
-                    key={act.id}
-                    onClick={() => handleActionSelect(act.id)}
-                    className="flex items-center justify-between p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 hover:border-blue-500 hover:bg-white dark:hover:bg-slate-800 transition-all group"
-                  >
-                    <span className="font-semibold text-sm text-slate-700 dark:text-slate-300 group-hover:text-blue-600 dark:group-hover:text-blue-400">
-                      {act.label}
-                    </span>
-                    <span className="text-slate-400 group-hover:text-blue-600">&rarr;</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {step === 2 && (
-            <div className="animate-in fade-in slide-in-from-right-4 duration-300 space-y-5">
-              <button onClick={() => setStep(1)} className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 mb-2">&larr; Back to Actions</button>
-              
-              <div className="p-6 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800/50 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                <UploadCloud className="w-10 h-10 text-blue-500 mb-3" />
-                <p className="font-semibold text-sm text-slate-900 dark:text-slate-100">Drag & Drop file here</p>
-                <p className="text-xs text-slate-500 mt-1">or click to browse from computer</p>
-              </div>
-
-              <div className="space-y-3">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Related Department</label>
-                <select className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-blue-500 transition-colors text-slate-900 dark:text-slate-100">
-                  <option>Computer Science & Engineering</option>
-                  <option>Electronics & Communication</option>
+          <div className="animate-in fade-in slide-in-from-right-4 duration-300 space-y-5">
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Department</label>
+                <select className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 transition-colors text-slate-900 dark:text-slate-100">
+                  <option>Computer Science</option>
+                  <option>Electronics</option>
+                  <option>Mechanical</option>
                 </select>
               </div>
 
-              <div className="space-y-3">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Academic Year</label>
-                <select className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-blue-500 transition-colors text-slate-900 dark:text-slate-100">
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Academic Year</label>
+                <select className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 transition-colors text-slate-900 dark:text-slate-100">
                   <option>2025-26</option>
                   <option>2024-25</option>
                 </select>
               </div>
 
-              <button onClick={handleClose} className="w-full py-3 bg-blue-600 text-white rounded-lg font-bold text-sm hover:bg-blue-700 transition-colors shadow-md mt-4">
-                Submit & Auto-Organize
-              </button>
-              
-              <p className="text-[10px] text-center text-slate-400 dark:text-slate-500 flex items-center justify-center gap-1.5 mt-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> Files are automatically linked to NAAC Criteria
-              </p>
-            </div>
-          )}
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Semester</label>
+                <select className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 transition-colors text-slate-900 dark:text-slate-100">
+                  <option>Odd Semester</option>
+                  <option>Even Semester</option>
+                  <option>Annual</option>
+                </select>
+              </div>
 
+              <div className="space-y-2">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Month</label>
+                <select className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 transition-colors text-slate-900 dark:text-slate-100">
+                  <option>January</option>
+                  <option>February</option>
+                  <option>March</option>
+                  <option>April</option>
+                  <option>May</option>
+                  <option>June</option>
+                </select>
+              </div>
+
+              <div className="space-y-2 col-span-2">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Category</label>
+                <select className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 transition-colors text-slate-900 dark:text-slate-100">
+                  <option>Co-curricular Activities</option>
+                  <option>Research & Publications</option>
+                  <option>Student Progression</option>
+                </select>
+              </div>
+
+              <div className="space-y-2 col-span-2">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">NAAC Criterion Link</label>
+                <select className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 transition-colors text-slate-900 dark:text-slate-100">
+                  <option>Criterion 3 - Research, Innovations and Extension</option>
+                  <option>Criterion 5 - Student Support and Progression</option>
+                  <option>Criterion 1 - Curricular Aspects</option>
+                </select>
+              </div>
+              
+              <div className="space-y-2 col-span-2">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Visibility</label>
+                <select className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 transition-colors text-slate-900 dark:text-slate-100">
+                  <option>Internal (Department Only)</option>
+                  <option>Public (NAAC Portal)</option>
+                  <option>Private (Admin Only)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
+              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 block">Upload Evidence</label>
+              <div className="p-10 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50/50 dark:bg-slate-900/50 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors group">
+                <UploadCloud className="w-8 h-8 text-slate-400 dark:text-slate-500 mb-4 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors" />
+                <p className="font-semibold text-sm text-slate-900 dark:text-slate-100">Drag & Drop file here</p>
+                <p className="text-xs text-slate-500 mt-1">or click to browse from computer</p>
+              </div>
+            </div>
+
+            <button onClick={handleClose} className="w-full py-3 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-lg font-bold text-sm hover:bg-slate-800 dark:hover:bg-slate-100 transition-colors shadow-sm mt-4">
+              Submit & Auto-Organize
+            </button>
+            
+            <p className="text-[10px] text-center text-slate-400 dark:text-slate-500 flex items-center justify-center gap-1.5 mt-2">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> Metadata will auto-link this file to NAAC
+            </p>
+          </div>
         </div>
       </aside>
     </>
