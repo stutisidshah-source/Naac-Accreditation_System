@@ -4,355 +4,263 @@ import React, { useState, useMemo, useCallback } from 'react';
 import { DETAILED_EVENTS, DetailedEvent } from '@/lib/mockData';
 import EventWizardModal from '@/components/events/EventWizardModal';
 import {
-  Calendar,
-  Clock,
-  List,
-  Grid,
-  Building2,
-  Plus,
-  FileSpreadsheet,
-  Download,
-  Search,
-  ChevronRight,
-  ChevronDown,
-  Folder,
-  FileText,
-  Users,
-  Award,
+  Calendar, Clock, List, FileSpreadsheet, Download, Plus, Search, 
+  ChevronRight, ChevronDown, Folder, FileText, Users, Award
 } from 'lucide-react';
 import { useToast } from '@/components/common/Toast';
 
 export default function EventsPage() {
   const { showToast } = useToast();
-  const [viewMode, setViewMode] = useState<'calendar' | 'timeline' | 'list' | 'cards' | 'department'>('cards');
+  const [viewMode, setViewMode] = useState<'list' | 'timeline' | 'calendar'>('list');
   const [eventsList, setEventsList] = useState<DetailedEvent[]>(DETAILED_EVENTS);
   const [isWizardOpen, setIsWizardOpen] = useState(false);
 
   // Left Tree Explorer State
-  const [expandedYear, setExpandedYear] = useState(true);
+  const [expandedNodes, setExpandedNodes] = useState<Record<string, boolean>>({
+    'ay-25-26': true,
+    'aug-26': true,
+    'type-fdp': true
+  });
   const [selectedDeptFilter, setSelectedDeptFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
+  const toggleNode = (nodeId: string) => {
+    setExpandedNodes(prev => ({ ...prev, [nodeId]: !prev[nodeId] }));
+  };
+
   const handleSaveEvent = useCallback((newEvent: DetailedEvent) => {
     setEventsList((prev) => [newEvent, ...prev]);
-    showToast('Event Created Successfully', 'success', `${newEvent.name} has been added to the department events registry.`);
+    showToast('Event Created', 'success', `${newEvent.name} added to the registry.`);
   }, [showToast]);
-
-  const openWizard = useCallback(() => setIsWizardOpen(true), []);
-  const closeWizard = useCallback(() => setIsWizardOpen(false), []);
 
   const filteredEvents = useMemo(() => {
     const query = searchQuery.toLowerCase();
     return eventsList.filter((ev) => {
       const matchesDept = selectedDeptFilter === 'ALL' || ev.dept === selectedDeptFilter;
-      const matchesSearch = !query ||
-        ev.name.toLowerCase().includes(query) ||
-        ev.dept.toLowerCase().includes(query);
+      const matchesSearch = !query || ev.name.toLowerCase().includes(query);
       return matchesDept && matchesSearch;
     });
   }, [eventsList, selectedDeptFilter, searchQuery]);
 
   return (
-    <div className="space-y-5">
-      {/* TOP HEADER TOOLBAR */}
-      <div className="flex flex-wrap items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800 gap-3">
+    <div className="space-y-6 animate-in fade-in duration-300">
+      
+      {/* HEADER */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
         <div>
-          <h1 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">Institutional Event Management System</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Manage academic events, FDPs, workshops, hackathons, and NAAC evidence documentation.
-          </p>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Events & Workshops Registry</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Manage academic events and NAAC evidence documentation.</p>
         </div>
-
-        {/* QUICK ACTIONS */}
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => showToast('Import Feature Active', 'info', 'CSV/Excel event import parser ready.')}
-            className="px-3 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold rounded hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-1.5 text-slate-700 dark:text-slate-200 cursor-pointer"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Import
+          <button className="px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-2 text-slate-700 dark:text-slate-300">
+            <Download className="w-4 h-4" /> Export
           </button>
           <button
-            onClick={() => showToast('Events Exported', 'success', 'Exported events as PDF/Excel bundle.')}
-            className="px-3 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold rounded hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-1.5 text-slate-700 dark:text-slate-200 cursor-pointer"
+            onClick={() => setIsWizardOpen(true)}
+            className="px-4 py-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-bold rounded-lg hover:bg-slate-800 dark:hover:bg-slate-100 transition-colors flex items-center gap-2 shadow-sm"
           >
-            <Download className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" /> Export
-          </button>
-          <button
-            onClick={openWizard}
-            className="px-4 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 shadow-xs flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" /> Add Event (5-Step Wizard)
+            <Plus className="w-4 h-4" /> Add Event
           </button>
         </div>
       </div>
 
-      {/* VIEW MODES SELECTOR & TOOLBAR */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
-        {/* VIEW SWITCHER */}
-        <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border border-slate-200 dark:border-slate-700">
-          <button
-            onClick={() => setViewMode('cards')}
-            className={`px-3 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-              viewMode === 'cards' ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
-            }`}
-          >
-            <Grid className="w-3.5 h-3.5" /> Cards
-          </button>
-          <button
-            onClick={() => setViewMode('list')}
-            className={`px-3 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-              viewMode === 'list' ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
-            }`}
-          >
-            <List className="w-3.5 h-3.5" /> List
-          </button>
-          <button
-            onClick={() => setViewMode('calendar')}
-            className={`px-3 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-              viewMode === 'calendar' ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
-            }`}
-          >
-            <Calendar className="w-3.5 h-3.5" /> Calendar
-          </button>
-          <button
-            onClick={() => setViewMode('timeline')}
-            className={`px-3 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-              viewMode === 'timeline' ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
-            }`}
-          >
-            <Clock className="w-3.5 h-3.5" /> Timeline
-          </button>
-          <button
-            onClick={() => setViewMode('department')}
-            className={`px-3 py-1 rounded-md font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-              viewMode === 'department' ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
-            }`}
-          >
-            <Building2 className="w-3.5 h-3.5" /> Department View
-          </button>
-        </div>
-
-        {/* SEARCH & FILTERS */}
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+      {/* TWO-PANEL EXPLORER LAYOUT */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+        
+        {/* LEFT TREE EXPLORER */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm sticky top-20">
+          
+          <div className="relative mb-5">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
               placeholder="Search event name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg text-xs w-48 outline-none focus:border-blue-500"
+              className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 rounded-lg text-sm outline-none focus:border-blue-500 transition-all"
             />
           </div>
-          <select
-            value={selectedDeptFilter}
-            onChange={(e) => setSelectedDeptFilter(e.target.value)}
-            className="border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
-          >
-            <option value="ALL">All Departments</option>
-            <option value="CSE">Computer Science (CSE)</option>
-            <option value="AIDS">AI & Data Science (AIDS)</option>
-            <option value="IT">Information Tech (IT)</option>
-            <option value="ECE">Electronics (ECE)</option>
-          </select>
-        </div>
-      </div>
 
-      {/* MAIN TWO-PANEL EXPLORER LAYOUT */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-5 items-start">
-        {/* LEFT TREE EXPLORER PANEL */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs space-y-3">
-          <h3 className="font-extrabold text-xs text-slate-900 dark:text-slate-100 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 pb-2 flex items-center gap-1.5">
-            <Folder className="w-4 h-4 text-blue-600 dark:text-blue-400" /> Events Tree Explorer
+          <h3 className="font-bold text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">
+            Explorer
           </h3>
 
-          <div className="text-xs space-y-1">
+          <div className="text-sm space-y-1 font-medium text-slate-700 dark:text-slate-300">
+            {/* YEAR NODE */}
             <div>
-              <button
-                onClick={() => setExpandedYear(!expandedYear)}
-                className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 w-full text-left py-1 cursor-pointer"
-              >
-                {expandedYear ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-                <Folder className="w-3.5 h-3.5 text-amber-500" /> AY 2025-26
+              <button onClick={() => toggleNode('ay-25-26')} className="flex items-center gap-1.5 w-full text-left py-1.5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                {expandedNodes['ay-25-26'] ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
+                <Folder className="w-4 h-4 text-slate-400" /> AY 2025-26
               </button>
 
-              {expandedYear && (
-                <div className="pl-5 space-y-1 border-l-2 border-slate-100 dark:border-slate-800 ml-1.5 mt-1">
-                  <div className="text-slate-600 dark:text-slate-400 font-semibold py-1">↓ August 2026</div>
-                  <div className="pl-3 text-slate-500 dark:text-slate-400 space-y-1">
-                    <button onClick={() => setSelectedDeptFilter('CSE')} className="block hover:text-blue-600 dark:hover:text-blue-400 text-left cursor-pointer">
-                      • Dept of Computer Science (CSE)
-                    </button>
-                    <button onClick={() => setSelectedDeptFilter('AIDS')} className="block hover:text-blue-600 dark:hover:text-blue-400 text-left cursor-pointer">
-                      • Dept of AI & Data Science
-                    </button>
-                  </div>
+              {expandedNodes['ay-25-26'] && (
+                <div className="pl-6 space-y-1 border-l border-slate-100 dark:border-slate-800 ml-2 mt-1">
+                  
+                  {/* MONTH NODE */}
+                  <button onClick={() => toggleNode('aug-26')} className="flex items-center gap-1.5 w-full text-left py-1.5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                    {expandedNodes['aug-26'] ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
+                    <Folder className="w-4 h-4 text-slate-400" /> August 2026
+                  </button>
 
-                  <div className="text-slate-600 dark:text-slate-400 font-semibold py-1">↓ July 2026</div>
-                  <div className="pl-3 text-slate-500 dark:text-slate-400 space-y-1">
-                    <button onClick={() => setSelectedDeptFilter('CSE')} className="block hover:text-blue-600 dark:hover:text-blue-400 text-left cursor-pointer">
-                      • FDP & Training Workshops
-                    </button>
-                  </div>
+                  {expandedNodes['aug-26'] && (
+                    <div className="pl-6 space-y-1 border-l border-slate-100 dark:border-slate-800 ml-2 mt-1">
+                      
+                      {/* TYPE NODE */}
+                      <button onClick={() => toggleNode('type-fdp')} className="flex items-center gap-1.5 w-full text-left py-1.5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                        {expandedNodes['type-fdp'] ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronRight className="w-4 h-4 text-slate-400" />}
+                        <Folder className="w-4 h-4 text-slate-400" /> FDPs & Workshops
+                      </button>
+
+                      {expandedNodes['type-fdp'] && (
+                        <div className="pl-6 space-y-1 border-l border-slate-100 dark:border-slate-800 ml-2 mt-1">
+                          
+                          {/* DEPT NODES */}
+                          <button 
+                            onClick={() => setSelectedDeptFilter('CSE')} 
+                            className={`block w-full text-left py-1.5 transition-colors ${selectedDeptFilter === 'CSE' ? 'text-blue-600 font-bold' : 'hover:text-blue-600 dark:hover:text-blue-400'}`}
+                          >
+                            Computer Science (CSE)
+                          </button>
+                          <button 
+                            onClick={() => setSelectedDeptFilter('AIDS')} 
+                            className={`block w-full text-left py-1.5 transition-colors ${selectedDeptFilter === 'AIDS' ? 'text-blue-600 font-bold' : 'hover:text-blue-600 dark:hover:text-blue-400'}`}
+                          >
+                            AI & Data Science
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  
                 </div>
               )}
             </div>
+            
+            <button 
+              onClick={() => setSelectedDeptFilter('ALL')} 
+              className={`flex items-center gap-1.5 w-full text-left py-1.5 mt-2 transition-colors ${selectedDeptFilter === 'ALL' ? 'text-blue-600 font-bold' : 'hover:text-blue-600'}`}
+            >
+              <FileSpreadsheet className="w-4 h-4 text-slate-400" /> View All Events
+            </button>
           </div>
         </div>
 
-        {/* MAIN AREA VIEW CONTENT */}
-        <div className="lg:col-span-3 space-y-4">
-          {/* CARDS VIEW */}
-          {viewMode === 'cards' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filteredEvents.map((ev) => (
-                <div
-                  key={ev.id}
-                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs hover:border-blue-500 dark:hover:border-blue-500 transition-all flex flex-col justify-between"
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="px-2 py-0.5 bg-blue-50 dark:bg-slate-800 text-blue-700 dark:text-blue-400 font-extrabold text-[10px] rounded border border-blue-200 dark:border-slate-700">
-                        {ev.type} • Dept of {ev.dept}
-                      </span>
-                      <span className="px-2 py-0.5 bg-emerald-50 dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 font-semibold text-[10px] rounded-full border border-emerald-200 dark:border-slate-700">
-                        {ev.status}
-                      </span>
-                    </div>
+        {/* RIGHT CONTENT PANEL */}
+        <div className="lg:col-span-3 flex flex-col gap-4">
+          
+          {/* VIEW SWITCHER */}
+          <div className="flex items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg w-max border border-slate-200 dark:border-slate-700">
+            <button
+              onClick={() => setViewMode('list')}
+              className={`px-4 py-1.5 rounded-md font-semibold text-sm flex items-center gap-2 transition-colors ${viewMode === 'list' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-100'}`}
+            >
+              <List className="w-4 h-4" /> List
+            </button>
+            <button
+              onClick={() => setViewMode('timeline')}
+              className={`px-4 py-1.5 rounded-md font-semibold text-sm flex items-center gap-2 transition-colors ${viewMode === 'timeline' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-100'}`}
+            >
+              <Clock className="w-4 h-4" /> Timeline
+            </button>
+            <button
+              onClick={() => setViewMode('calendar')}
+              className={`px-4 py-1.5 rounded-md font-semibold text-sm flex items-center gap-2 transition-colors ${viewMode === 'calendar' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-100'}`}
+            >
+              <Calendar className="w-4 h-4" /> Calendar
+            </button>
+          </div>
 
-                    <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 leading-snug">{ev.name}</h3>
-
-                    <div className="text-xs text-slate-500 dark:text-slate-400 space-y-1 pt-1">
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{ev.date} ({ev.month})</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5 text-slate-400" />
-                        <span>Coordinators: {ev.facultyCoordinators.join(', ')}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Award className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                        <span className="font-semibold text-slate-700 dark:text-slate-300">{ev.naacCategory}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* DOCUMENT PROOFS TAGS */}
-                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-4 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
-                      <FileText className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                      <span>{ev.documents.length} Categorized Docs</span>
-                    </div>
-                    <button
-                      onClick={() => showToast('Inspecting Event Details', 'info', `Loaded full dossier for ${ev.name}`)}
-                      className="px-3 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-blue-400 text-slate-700 dark:text-slate-200 font-bold rounded text-xs cursor-pointer"
-                    >
-                      Inspect Event
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* LIST VIEW */}
-          {viewMode === 'list' && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                  <tr>
-                    <th className="py-2.5 px-3 font-semibold">Event Name</th>
-                    <th className="py-2.5 px-3 font-semibold">Department</th>
-                    <th className="py-2.5 px-3 font-semibold">Date & Time</th>
-                    <th className="py-2.5 px-3 font-semibold">NAAC Category</th>
-                    <th className="py-2.5 px-3 font-semibold">Documents</th>
-                    <th className="py-2.5 px-3 font-semibold">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {filteredEvents.map((ev) => (
-                    <tr key={ev.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                      <td className="py-3 px-3 font-bold text-slate-900 dark:text-slate-100">{ev.name}</td>
-                      <td className="py-3 px-3">
-                        <span className="px-2 py-0.5 bg-blue-50 dark:bg-slate-800 text-blue-700 dark:text-blue-400 font-bold rounded text-[11px]">
-                          {ev.dept}
-                        </span>
-                      </td>
-                      <td className="py-3 px-3 text-slate-600 dark:text-slate-300">{ev.date}</td>
-                      <td className="py-3 px-3 text-slate-700 dark:text-slate-300 font-medium">{ev.naacCategory}</td>
-                      <td className="py-3 px-3 font-bold text-blue-600 dark:text-blue-400">{ev.documents.length} Uploads</td>
-                      <td className="py-3 px-3">
-                        <span className="px-2 py-0.5 bg-emerald-50 dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 font-semibold rounded text-[10px]">
-                          {ev.status}
-                        </span>
-                      </td>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
+            {/* LIST VIEW */}
+            {viewMode === 'list' && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                    <tr>
+                      <th className="py-4 px-6 font-semibold">Event Name</th>
+                      <th className="py-4 px-6 font-semibold">Date & Dept</th>
+                      <th className="py-4 px-6 font-semibold">NAAC Category</th>
+                      <th className="py-4 px-6 font-semibold text-right">Proofs</th>
                     </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
+                    {filteredEvents.map((ev) => (
+                      <tr key={ev.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
+                        <td className="py-4 px-6">
+                          <div className="font-bold text-slate-900 dark:text-slate-100">{ev.name}</div>
+                          <div className="text-xs text-slate-500 mt-1 flex items-center gap-2">
+                            <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded font-medium">{ev.type}</span>
+                            <span className={ev.status === 'Completed' ? 'text-emerald-600' : 'text-amber-600'}>{ev.status}</span>
+                          </div>
+                        </td>
+                        <td className="py-4 px-6">
+                          <div className="text-slate-900 dark:text-slate-100 font-medium">{ev.date}</div>
+                          <div className="text-xs text-slate-500 mt-1">{ev.dept}</div>
+                        </td>
+                        <td className="py-4 px-6 text-slate-600 dark:text-slate-300 font-medium">{ev.naacCategory}</td>
+                        <td className="py-4 px-6 text-right">
+                          <button className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded font-semibold text-xs transition-colors">
+                            <FileText className="w-3.5 h-3.5" /> {ev.documents.length} Docs
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {filteredEvents.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="py-12 text-center text-slate-500">
+                          No events found matching your current filter.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* TIMELINE VIEW */}
+            {viewMode === 'timeline' && (
+              <div className="p-8">
+                <div className="relative border-l-2 border-slate-200 dark:border-slate-800 ml-4 space-y-8">
+                  {filteredEvents.map((ev) => (
+                    <div key={ev.id} className="relative pl-6">
+                      <div className="absolute -left-[9px] top-1.5 w-4 h-4 bg-white dark:bg-slate-900 border-4 border-blue-600 rounded-full" />
+                      <div className="font-bold text-slate-900 dark:text-slate-100 text-base">{ev.name}</div>
+                      <div className="text-sm font-medium text-blue-600 dark:text-blue-400 mt-1">{ev.date}</div>
+                      <div className="text-sm text-slate-500 mt-1">{ev.dept} • {ev.naacCategory}</div>
+                    </div>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {/* CALENDAR VIEW */}
-          {viewMode === 'calendar' && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs">
-              <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 mb-3">Academic Events Calendar — August 2026</h3>
-              <div className="grid grid-cols-7 gap-2 text-center text-xs font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 pb-2">
-                <div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div>
+                </div>
               </div>
-              <div className="grid grid-cols-7 gap-2 pt-2 text-xs">
-                {Array.from({ length: 31 }).map((_, i) => (
-                  <div key={i} className="min-h-16 border border-slate-200 dark:border-slate-800 rounded p-1 bg-slate-50 dark:bg-slate-800/40 flex flex-col justify-between">
-                    <span className="font-bold text-slate-400 dark:text-slate-500">{i + 1}</span>
-                    {i + 1 === 14 && (
-                      <span className="bg-blue-600 text-white text-[9px] font-bold p-1 rounded leading-tight">
-                        ICAAR 2026
-                      </span>
-                    )}
-                    {i + 1 === 20 && (
-                      <span className="bg-emerald-600 text-white text-[9px] font-bold p-1 rounded leading-tight">
-                        DevOps FDP
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+            )}
 
-          {/* TIMELINE VIEW */}
-          {viewMode === 'timeline' && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs space-y-4">
-              <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">Academic Year Event Timeline</h3>
-              <div className="border-l-2 border-blue-600 dark:border-blue-400 pl-4 space-y-4 text-xs">
-                {filteredEvents.map((ev) => (
-                  <div key={ev.id} className="relative">
-                    <div className="w-2.5 h-2.5 rounded-full bg-blue-600 dark:bg-blue-400 absolute -left-[21px] top-1" />
-                    <div className="font-bold text-slate-900 dark:text-slate-100">{ev.date} — {ev.name}</div>
-                    <div className="text-slate-500 dark:text-slate-400">{ev.dept} • {ev.naacCategory}</div>
-                  </div>
-                ))}
+            {/* CALENDAR VIEW */}
+            {viewMode === 'calendar' && (
+              <div className="p-6">
+                <div className="grid grid-cols-7 gap-px bg-slate-200 dark:bg-slate-800 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800">
+                  {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
+                    <div key={d} className="bg-slate-50 dark:bg-slate-900 p-3 text-center text-xs font-bold uppercase tracking-wider text-slate-500">
+                      {d}
+                    </div>
+                  ))}
+                  {Array.from({ length: 35 }).map((_, i) => (
+                    <div key={i} className="bg-white dark:bg-slate-950 p-2 min-h-[100px] border-t border-slate-100 dark:border-slate-800/50">
+                      <span className="text-xs font-semibold text-slate-400">{i + 1 <= 31 ? i + 1 : ''}</span>
+                      {i + 1 === 14 && (
+                        <div className="mt-1 p-1.5 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border border-blue-100 dark:border-blue-900/50 rounded text-[10px] font-bold leading-tight">
+                          ICAAR 2026
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* DEPARTMENT VIEW */}
-          {viewMode === 'department' && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs">
-              <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 mb-3">Department Event Distribution</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Grouped by 12 Academic Departments.</p>
-            </div>
-          )}
+          </div>
         </div>
       </div>
 
-      {/* 5-STEP EVENT WIZARD MODAL */}
-      <EventWizardModal
-        isOpen={isWizardOpen}
-        onClose={closeWizard}
-        onSave={handleSaveEvent}
-      />
+      <EventWizardModal isOpen={isWizardOpen} onClose={() => setIsWizardOpen(false)} onSave={handleSaveEvent} />
     </div>
   );
 }
