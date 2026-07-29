@@ -89,10 +89,11 @@ export default function DashboardPage() {
 
       {/* 3. FULL-WIDTH AI QUERY BAR */}
       <div className="relative group w-full transition-all duration-300 mb-4">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-200 via-indigo-200 to-purple-200 dark:from-blue-600/30 dark:via-indigo-600/30 dark:to-purple-600/30 rounded-3xl blur-md opacity-50 group-hover:opacity-80 transition-opacity duration-500" />
+        {/* Subtle underglow (pastel in light, monochrome in dark) */}
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-200 via-indigo-200 to-purple-200 dark:from-slate-700/40 dark:via-slate-600/40 dark:to-slate-700/40 rounded-3xl blur-md opacity-50 group-hover:opacity-80 transition-opacity duration-500" />
         
-        <div className="relative flex items-center bg-gradient-to-r from-blue-50/90 via-indigo-50/90 to-purple-50/90 dark:from-slate-900/95 dark:via-slate-900/95 dark:to-slate-900/95 backdrop-blur-xl rounded-3xl shadow-md hover:shadow-lg transition-all overflow-hidden p-2 min-h-[64px] border border-blue-100/50 dark:border-slate-700 focus-within:border-blue-400 dark:focus-within:border-indigo-500 focus-within:ring-4 focus-within:ring-blue-500/20 dark:focus-within:ring-indigo-500/20">
-          <Sparkles className="w-5 h-5 text-indigo-600 dark:text-indigo-400 ml-4 mr-3" />
+        <div className="relative flex items-center bg-gradient-to-r from-blue-50/90 via-indigo-50/90 to-purple-50/90 dark:from-slate-900/95 dark:via-slate-800/95 dark:to-slate-900/95 backdrop-blur-xl rounded-3xl shadow-md hover:shadow-lg transition-all overflow-hidden p-2 min-h-[64px] border border-blue-100/50 dark:border-slate-700 focus-within:border-blue-400 dark:focus-within:border-slate-500 focus-within:ring-4 focus-within:ring-blue-500/20 dark:focus-within:ring-slate-500/20">
+          <Sparkles className="w-5 h-5 text-indigo-600 dark:text-slate-300 ml-4 mr-3" />
           <input
             type="text"
             value={aiQuery}
@@ -102,7 +103,7 @@ export default function DashboardPage() {
             className="flex-1 bg-transparent text-slate-900 dark:text-slate-100 py-3 text-base outline-none placeholder:text-slate-500 dark:placeholder:text-slate-400 font-medium"
           />
           <div className="flex items-center gap-3 pr-4">
-            <kbd className="hidden sm:inline-flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 shadow-sm">
+            <kbd className="hidden sm:inline-flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-300 shadow-sm">
               Ctrl K
             </kbd>
             <Search className="w-5 h-5 text-indigo-400 dark:text-slate-400" />
