@@ -9,7 +9,8 @@ interface LayoutContextProps {
   isFilterOpen: boolean;
   toggleFilter: () => void;
   quickActionOpen: boolean;
-  toggleQuickAction: () => void;
+  activeQuickAction: string | null;
+  openQuickAction: (id: string) => void;
   closeQuickAction: () => void;
 }
 
@@ -18,19 +19,20 @@ const LayoutContext = createContext<LayoutContextProps | undefined>(undefined);
 export function LayoutProvider({ children }: { children: ReactNode }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [quickActionOpen, setQuickActionOpen] = useState(false);
+  const [activeQuickAction, setActiveQuickAction] = useState<string | null>(null);
 
   const toggleSidebar = () => setIsSidebarOpen((prev) => !prev);
   const closeSidebar = () => setIsSidebarOpen(false);
   const toggleFilter = () => setIsFilterOpen((prev) => !prev);
-  const toggleQuickAction = () => setQuickActionOpen((prev) => !prev);
-  const closeQuickAction = () => setQuickActionOpen(false);
+  const openQuickAction = (id: string) => setActiveQuickAction(id);
+  const closeQuickAction = () => setActiveQuickAction(null);
+  const quickActionOpen = activeQuickAction !== null;
 
   return (
     <LayoutContext.Provider value={{ 
       isSidebarOpen, toggleSidebar, closeSidebar, 
       isFilterOpen, toggleFilter,
-      quickActionOpen, toggleQuickAction, closeQuickAction
+      quickActionOpen, activeQuickAction, openQuickAction, closeQuickAction
     }}>
       {children}
     </LayoutContext.Provider>
