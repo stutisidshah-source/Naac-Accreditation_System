@@ -1,9 +1,20 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { SYLLABUS_COURSES } from '@/lib/mockData';
+import { getAcademics } from '@/lib/api';
 
 export default function SyllabusPage() {
+  const [courses, setCourses] = useState(SYLLABUS_COURSES);
+
+  useEffect(() => {
+    getAcademics().then((data) => {
+      if (Array.isArray(data) && data.length > 0) {
+        setCourses(data);
+      }
+    }).catch(console.error);
+  }, []);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
@@ -29,7 +40,7 @@ export default function SyllabusPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {SYLLABUS_COURSES.map((c) => (
+              {courses.map((c) => (
                 <tr key={c.code} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                   <td className="py-3 px-3 font-bold text-slate-900 dark:text-slate-100">
                     <span className="text-blue-600 dark:text-blue-400 font-extrabold mr-1">{c.code}</span> {c.title}

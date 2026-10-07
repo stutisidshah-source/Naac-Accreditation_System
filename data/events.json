@@ -1,0 +1,147 @@
+[
+  {
+    "id": "EVT-901",
+    "name": "International Conference on AI & Autonomous Robotics (ICAAR 2026)",
+    "type": "Conference",
+    "dept": "CSE",
+    "academicYear": "2025-26",
+    "semester": "Odd",
+    "month": "August",
+    "date": "2026-08-14",
+    "time": "09:00 AM - 05:00 PM",
+    "venue": "Main University Auditorium",
+    "targetAudience": "Institution",
+    "naacCategory": "Criterion 3 (Research & Extension)",
+    "deptCategory": "International Academic Event",
+    "activityCategory": "Research Workshop",
+    "visibility": "Public",
+    "facultyCoordinators": [
+      "Dr. Arvind Kumar",
+      "Dr. Priya Nair"
+    ],
+    "studentCoordinators": [
+      "Aman Gupta (CSE 4th Yr)",
+      "Sneha Reddy (AIDS 3rd Yr)"
+    ],
+    "participantCount": 520,
+    "externalGuests": [
+      "Dr. Andrew Ng (Stanford AI)",
+      "Dr. B. R. Mehta (ISRO Chair)"
+    ],
+    "budget": "₹12.5 Lakhs",
+    "documents": [
+      {
+        "id": "DOC-1",
+        "name": "ICAAR_2026_Official_Brochure.pdf",
+        "type": "Brochure",
+        "size": "4.2 MB"
+      },
+      {
+        "id": "DOC-2",
+        "name": "Sanctioned_Budget_Approval.pdf",
+        "type": "Budget",
+        "size": "1.1 MB"
+      },
+      {
+        "id": "DOC-3",
+        "name": "Guest_Speaker_Invitations.pdf",
+        "type": "Invitation",
+        "size": "850 KB"
+      }
+    ],
+    "status": "Upcoming"
+  },
+  {
+    "id": "EVT-902",
+    "name": "National Faculty Development Program on DevOps & Cloud Infrastructure",
+    "type": "FDP",
+    "dept": "CSE",
+    "academicYear": "2025-26",
+    "semester": "Odd",
+    "month": "July",
+    "date": "2026-07-20",
+    "time": "10:00 AM - 04:00 PM",
+    "venue": "CSE Advanced Computing Lab 4",
+    "targetAudience": "Faculty",
+    "naacCategory": "Criterion 6 (Faculty Empowerment)",
+    "deptCategory": "FDP Training",
+    "activityCategory": "Skill Enhancement",
+    "visibility": "Internal",
+    "facultyCoordinators": [
+      "Prof. Nikhil Sen"
+    ],
+    "studentCoordinators": [
+      "Rohan Das (CSE 3rd Yr)"
+    ],
+    "participantCount": 65,
+    "externalGuests": [
+      "Vikram Shah (AWS Principal Architect)"
+    ],
+    "budget": "₹2.8 Lakhs",
+    "documents": [
+      {
+        "id": "DOC-4",
+        "name": "FDP_Participant_Attendance_Sheet.pdf",
+        "type": "Attendance",
+        "size": "2.4 MB"
+      },
+      {
+        "id": "DOC-5",
+        "name": "FDP_Completion_Certificates_Batch.pdf",
+        "type": "Certificate",
+        "size": "14.8 MB"
+      },
+      {
+        "id": "DOC-6",
+        "name": "FDP_Outcome_Executive_Summary.pdf",
+        "type": "Outcome",
+        "size": "920 KB"
+      }
+    ],
+    "status": "Completed"
+  },
+  {
+    "id": "EVT-903",
+    "name": "Smart India Hackathon 2026 Institutional Qualifiers",
+    "type": "Hackathon",
+    "dept": "ALL",
+    "academicYear": "2025-26",
+    "semester": "Even",
+    "month": "May",
+    "date": "2026-05-10",
+    "time": "08:00 AM (24 Hours)",
+    "venue": "Main Innovation Hub & Incubator",
+    "targetAudience": "Student",
+    "naacCategory": "Criterion 5 (Student Progression)",
+    "deptCategory": "Innovation Competition",
+    "activityCategory": "Hackathon",
+    "visibility": "Public",
+    "facultyCoordinators": [
+      "Dr. Rajesh Sharma",
+      "Dr. Sunita Rao"
+    ],
+    "studentCoordinators": [
+      "Karan Singh (IT 4th Yr)"
+    ],
+    "participantCount": 340,
+    "externalGuests": [
+      "Meera Joshi (Startup India Mentor)"
+    ],
+    "budget": "₹4.5 Lakhs",
+    "documents": [
+      {
+        "id": "DOC-7",
+        "name": "SIH_2026_Selected_Teams_Report.pdf",
+        "type": "Report",
+        "size": "3.1 MB"
+      },
+      {
+        "id": "DOC-8",
+        "name": "Hackathon_Photo_Gallery.zip",
+        "type": "Photos",
+        "size": "45.0 MB"
+      }
+    ],
+    "status": "Completed"
+  }
+]

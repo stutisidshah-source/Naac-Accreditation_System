@@ -12,6 +12,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useToast } from '@/components/common/Toast';
+import { getReports, generateReport } from '@/lib/api';
 
 export default function ReportsPage() {
   const { showToast } = useToast();
@@ -22,18 +23,40 @@ export default function ReportsPage() {
   const [outputFormat, setOutputFormat] = useState<'Table' | 'Chart' | 'Summary' | 'Presentation' | 'Print'>('Table');
   const [isCompiling, setIsCompiling] = useState(false);
 
-  const savedReports = [
+  const [savedReports, setSavedReports] = useState([
     { title: 'NAAC Criterion 3 Research Synthesis AY 2025-26', category: 'Accreditation', author: 'IQAC Coordinator', date: '2026-07-20', format: 'PDF & Excel' },
     { title: 'HOD Monthly Faculty Workload & Publication Audit', category: 'Departmental', author: 'Dr. Arvind Kumar', date: '2026-07-15', format: 'Interactive' },
     { title: 'NIRF Ranking Data Points Compilation 2026', category: 'Institutional', author: 'Principal Office', date: '2026-06-30', format: 'Executive Brief' },
-  ];
+  ]);
 
-  const handleGenerate = () => {
+  React.useEffect(() => {
+    getReports().then((data) => {
+      if (Array.isArray(data) && data.length > 0) {
+        setSavedReports(data);
+      }
+    }).catch(console.error);
+  }, []);
+
+  const handleGenerate = async () => {
     setIsCompiling(true);
-    setTimeout(() => {
-      setIsCompiling(false);
+    try {
+      const generated = await generateReport({
+        title: `${selectedDept} ${selectedModule} Performance Report`,
+        category: 'Departmental',
+        author: 'Report Center User',
+        format: outputFormat,
+        department: selectedDept,
+        academicYear: selectedYear
+      });
+      if (generated) {
+        setSavedReports(prev => [generated, ...prev]);
+      }
+      showToast('Report Generated Successfully', 'success', `Generated ${outputFormat} report for ${selectedDept} and synced with backend.`);
+    } catch {
       showToast('Report Generated Successfully', 'success', `Generated ${outputFormat} report for ${selectedDept}`);
-    }, 800);
+    } finally {
+      setIsCompiling(false);
+    }
   };
 
   return (

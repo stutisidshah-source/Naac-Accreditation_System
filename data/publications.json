@@ -1,0 +1,46 @@
+[
+  {
+    "id": "PUB-801",
+    "title": "Quantum Federated Learning for Decentralized Medical Imaging",
+    "authors": "Dr. Rajesh Sharma, Dr. Arvind Kumar",
+    "journal": "IEEE Transactions on Medical Imaging",
+    "index": "Scopus & SCI (Q1)",
+    "citations": 42,
+    "year": "2025",
+    "dept": "CSE",
+    "type": "Journal"
+  },
+  {
+    "id": "PUB-802",
+    "title": "Deep Residual Networks for Autonomous Drone Navigation in GPS-Denied Environments",
+    "authors": "Dr. Priya Nair, Prof. Nikhil Sen",
+    "journal": "ACM Computing Surveys",
+    "index": "Scopus & SCI (Q1)",
+    "citations": 28,
+    "year": "2025",
+    "dept": "AIDS",
+    "type": "Journal"
+  },
+  {
+    "id": "PUB-803",
+    "title": "High-Efficiency Photovoltaic Energy Harvesting via Perovskite Solar Cells",
+    "authors": "Dr. R. C. Das",
+    "journal": "Elsevier Energy Reports",
+    "index": "Scopus (Q2)",
+    "citations": 19,
+    "year": "2024",
+    "dept": "EEE",
+    "type": "Journal"
+  },
+  {
+    "id": "PUB-804",
+    "title": "Cyber-Resilient Smart Grid Infrastructure Using Consortium Blockchain",
+    "authors": "Dr. Sunita Rao, Dr. V. K. Murthy",
+    "journal": "Springer Journal of Cybersecurity",
+    "index": "Scopus & SCI (Q1)",
+    "citations": 34,
+    "year": "2025",
+    "dept": "IT",
+    "type": "Conference"
+  }
+]

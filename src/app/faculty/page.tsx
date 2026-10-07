@@ -1,14 +1,22 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { FACULTY_DATA, Faculty } from '@/lib/mockData';
+import { getFaculty } from '@/lib/api';
 import { UserPlus, Download, ExternalLink, Search } from 'lucide-react';
 import RightDrawer from '@/components/layout/RightDrawer';
 
 export default function FacultyPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedFaculty, setSelectedFaculty] = useState<Faculty | null>(null);
+  const [facultyList, setFacultyList] = useState<Faculty[]>(FACULTY_DATA);
+
+  useEffect(() => {
+    getFaculty().then((data) => {
+      if (data && data.length > 0) setFacultyList(data);
+    }).catch(console.error);
+  }, []);
 
   const inspectFaculty = (fac: Faculty) => {
     setSelectedFaculty(fac);
@@ -50,7 +58,7 @@ export default function FacultyPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {FACULTY_DATA.map((f) => (
+              {facultyList.map((f) => (
                 <tr key={f.id} className="hover:bg-slate-50 transition-colors">
                   <td className="py-3 px-3">
                     <div className="flex items-center gap-2.5">

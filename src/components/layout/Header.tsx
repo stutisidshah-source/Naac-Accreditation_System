@@ -212,7 +212,10 @@ const Header = memo(function Header() {
 
                 <div className="border-t border-slate-100 dark:border-slate-800 p-2">
                   <button 
-                    onClick={() => {
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
                       setProfileOpen(false);
                       logout();
                     }} 

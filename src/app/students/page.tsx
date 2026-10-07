@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { getStudents, StudentAchievement } from '@/lib/api';
 import { Trophy, Folder, Search, Plus, FileText, Image as ImageIcon, CheckCircle2, ChevronRight, ChevronDown, User, FileBadge } from 'lucide-react';
 
-const MOCK_ACHIEVEMENTS = [
+const MOCK_ACHIEVEMENTS: StudentAchievement[] = [
   {
     id: 'ACH-2041',
     student: 'Aman Gupta (CSE, 4th Year)',
@@ -57,6 +58,15 @@ export default function StudentsPage() {
   const [selectedFilter, setSelectedFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedRecord, setExpandedRecord] = useState<string | null>(null);
+  const [achievementsList, setAchievementsList] = useState<StudentAchievement[]>(MOCK_ACHIEVEMENTS);
+
+  useEffect(() => {
+    getStudents().then((data) => {
+      if (Array.isArray(data) && data.length > 0) {
+        setAchievementsList(data);
+      }
+    }).catch(console.error);
+  }, []);
 
   const filterOptions = useMemo(() => {
     if (browseMode === 'Year') return ['2024-25', '2023-24', '2022-23'];
@@ -67,7 +77,7 @@ export default function StudentsPage() {
 
   const filteredData = useMemo(() => {
     const query = searchQuery.toLowerCase();
-    return MOCK_ACHIEVEMENTS.filter((item) => {
+    return achievementsList.filter((item) => {
       let matchesFilter = true;
       if (selectedFilter !== 'ALL') {
         if (browseMode === 'Year') matchesFilter = item.year === selectedFilter;
@@ -221,7 +231,7 @@ export default function StudentsPage() {
                     <div className="pt-2">
                       <span className="block text-slate-500 font-bold uppercase tracking-wider text-[10px] mb-2">Attached Evidence Documents</span>
                       <div className="flex flex-wrap gap-2">
-                        {record.documents.map((doc, idx) => (
+                        {record.documents.map((doc: { name: string; type: string }, idx: number) => (
                           <div key={idx} className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-lg hover:border-blue-400 cursor-pointer shadow-sm">
                             {doc.type === 'Certificate' || doc.type === 'Offer Letter' ? <FileBadge className="w-4 h-4 text-emerald-500" /> : 
                              doc.type === 'Photo' ? <ImageIcon className="w-4 h-4 text-amber-500" /> : 

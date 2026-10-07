@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
-import { PUBLICATIONS_DATA, FACULTY_DATA, DEPARTMENTS_DATA } from '@/lib/mockData';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { PUBLICATIONS_DATA, FACULTY_DATA, DEPARTMENTS_DATA, Publication } from '@/lib/mockData';
+import { getResearch, createPublication } from '@/lib/api';
 import { BookOpen, Folder, Search, Plus, CheckCircle2, ChevronDown, ChevronRight, User, FileText, Globe } from 'lucide-react';
 import { useToast } from '@/components/common/Toast';
 
@@ -11,10 +12,20 @@ export default function ResearchPage() {
   const [selectedFilter, setSelectedFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedRecord, setExpandedRecord] = useState<string | null>(null);
+  const [pubsList, setPubsList] = useState<Publication[]>(PUBLICATIONS_DATA);
+
+  useEffect(() => {
+    getResearch().then((res: any) => {
+      const data = res?.data || (Array.isArray(res) ? res : null);
+      if (data && data.length > 0) {
+        setPubsList(data);
+      }
+    }).catch(console.error);
+  }, []);
 
   const filteredPubs = useMemo(() => {
     const query = searchQuery.toLowerCase();
-    return PUBLICATIONS_DATA.filter((p) => {
+    return pubsList.filter((p) => {
       let matchesFilter = true;
       if (selectedFilter !== 'ALL') {
         if (browseMode === 'Department') matchesFilter = p.dept === selectedFilter;

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { GraduationCap, ArrowRight, ShieldCheck, Moon, Sun } from 'lucide-react';
 import { useAuth, UserRole } from '@/components/auth/AuthContext';
 import { useTheme } from '@/components/common/ThemeProvider';
+import { loginUser } from '@/lib/api';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -19,25 +20,34 @@ export default function LoginPage() {
     { role: 'FACULTY', email: 'faculty.cse@xyzengineering.edu.in', label: 'Faculty Demo' }
   ];
 
-  const handleLogin = (e?: React.FormEvent, roleOverride?: UserRole) => {
+  const handleLogin = async (e?: React.FormEvent, roleOverride?: UserRole) => {
     if (e) e.preventDefault();
     setIsLoading(true);
     
-    // Simulate network delay
-    setTimeout(() => {
-      // Determine role from email if no override provided
-      let roleToSet: UserRole = 'FACULTY';
-      if (roleOverride) {
-        roleToSet = roleOverride;
-      } else if (email.includes('principal')) {
-        roleToSet = 'PRINCIPAL';
-      } else if (email.includes('hod')) {
-        roleToSet = 'HOD';
+    try {
+      // Authenticate with backend API
+      const res = await loginUser({ email, role: roleOverride || undefined });
+      const roleFromBackend = res?.user?.role as UserRole;
+      if (roleFromBackend) {
+        login(roleFromBackend);
+        return;
       }
-      
-      login(roleToSet);
-      setIsLoading(false);
-    }, 600);
+    } catch (err) {
+      console.warn('Backend login fallback used', err);
+    }
+    
+    // Determine role from email if no override provided
+    let roleToSet: UserRole = 'FACULTY';
+    if (roleOverride) {
+      roleToSet = roleOverride;
+    } else if (email.includes('principal')) {
+      roleToSet = 'PRINCIPAL';
+    } else if (email.includes('hod')) {
+      roleToSet = 'HOD';
+    }
+    
+    login(roleToSet);
+    setIsLoading(false);
   };
 
   const handleDemoLogin = (demoEmail: string, demoRole: UserRole) => {

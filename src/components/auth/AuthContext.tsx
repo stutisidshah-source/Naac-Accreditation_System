@@ -36,8 +36,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = () => {
     setUserRole(null);
-    localStorage.removeItem('userRole');
-    router.push('/login');
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('userRole');
+      sessionStorage.clear();
+      window.location.href = '/login';
+    }
   };
 
   return (

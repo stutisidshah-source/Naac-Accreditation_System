@@ -28,3 +28,12 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 node_modules
+
+# OCR data & uploads
+*.traineddata
+/public/uploads/*
+!/public/uploads/.gitkeep
+
+# Scratch files
+scratch*
+

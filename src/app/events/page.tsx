@@ -8,12 +8,22 @@ import {
   ChevronRight, ChevronDown, Folder, FileText, Users, Award
 } from 'lucide-react';
 import { useToast } from '@/components/common/Toast';
+import { getEvents, createEvent } from '@/lib/api';
 
 export default function EventsPage() {
   const { showToast } = useToast();
   const [viewMode, setViewMode] = useState<'list' | 'timeline' | 'calendar'>('list');
   const [eventsList, setEventsList] = useState<DetailedEvent[]>(DETAILED_EVENTS);
   const [isWizardOpen, setIsWizardOpen] = useState(false);
+
+  // Load events from backend API
+  React.useEffect(() => {
+    getEvents().then((data) => {
+      if (data && data.length > 0) {
+        setEventsList(data);
+      }
+    }).catch(console.error);
+  }, []);
 
   // Left Tree Explorer State
   const [expandedNodes, setExpandedNodes] = useState<Record<string, boolean>>({
@@ -28,9 +38,15 @@ export default function EventsPage() {
     setExpandedNodes(prev => ({ ...prev, [nodeId]: !prev[nodeId] }));
   };
 
-  const handleSaveEvent = useCallback((newEvent: DetailedEvent) => {
-    setEventsList((prev) => [newEvent, ...prev]);
-    showToast('Event Created', 'success', `${newEvent.name} added to the registry.`);
+  const handleSaveEvent = useCallback(async (newEvent: DetailedEvent) => {
+    try {
+      const saved = await createEvent(newEvent);
+      setEventsList((prev) => [saved || newEvent, ...prev]);
+      showToast('Event Created', 'success', `${newEvent.name} synchronized with backend.`);
+    } catch (err) {
+      setEventsList((prev) => [newEvent, ...prev]);
+      showToast('Event Created (Local)', 'info', `${newEvent.name} stored in memory.`);
+    }
   }, [showToast]);
 
   const filteredEvents = useMemo(() => {
