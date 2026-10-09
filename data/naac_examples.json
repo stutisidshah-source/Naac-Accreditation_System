@@ -1,0 +1,57 @@
+[
+  {
+    "id": "ex-6.3.1-mooc",
+    "metric": "6.3.1",
+    "text": "Certificate of completion. This is to certify that the faculty member has successfully completed the online non-credit course on Machine Learning authorized by Stanford University and offered through Coursera."
+  },
+  {
+    "id": "ex-6.3.1-fdp",
+    "metric": "6.3.1",
+    "text": "Participation certificate. Assistant Professor attended a one week Faculty Development Programme on Data Analytics organised by the Department of Computer Engineering in association with AICTE."
+  },
+  {
+    "id": "ex-6.3.1-sttp",
+    "metric": "6.3.1",
+    "text": "This is to certify that the faculty has attended the Short Term Training Program (STTP) on Internet of Things conducted online by the Department of Electronics."
+  },
+  {
+    "id": "ex-3.6.1-camp",
+    "metric": "3.6.1",
+    "text": "Activity report. NSS unit organised a health check-up camp and village cleanliness drive. Volunteers interacted with villagers, spread awareness and distributed pamphlets. Beneficiary group: local residents."
+  },
+  {
+    "id": "ex-3.2.2-ipr",
+    "metric": "3.2.2",
+    "text": "Workshop on Intellectual Property Rights, patent search and filing procedure for faculty and research scholars, with sessions on research methodology and scientific paper writing."
+  },
+  {
+    "id": "ex-5.1.3-bootcamp",
+    "metric": "5.1.3",
+    "text": "Three day hands-on technical bootcamp for students on Python and web development to enhance computing skills and employability, conducted by an industry trainer."
+  },
+  {
+    "id": "ex-5.3.1-winner",
+    "metric": "5.3.1",
+    "text": "Certificate of achievement awarded to the student team for securing first prize in the national level coding competition and hackathon."
+  },
+  {
+    "id": "ex-7.1.1-gender",
+    "metric": "7.1.1",
+    "text": "Gender sensitization programme and women safety awareness session organised by the Women Development Cell and Internal Complaints Committee for students and staff."
+  },
+  {
+    "id": "ex-3.2.1-incubation",
+    "metric": "3.2.1",
+    "text": "Ideation workshop by the Institution Innovation Council and the incubation centre to help student startups develop prototypes and register their venture."
+  },
+  {
+    "id": "ex-5.1.3-student-mooc",
+    "metric": "5.1.3",
+    "text": "Certificate of completion. Aarav Shah, Roll No 24CS101, B.Tech student, has successfully completed the online non-credit course on Python programming offered through Coursera."
+  },
+  {
+    "id": "ex-5.1.3-student-nptel",
+    "metric": "5.1.3",
+    "text": "NPTEL online certification. The student, SAP ID 60004240112, has qualified the NPTEL course on Data Structures conducted by IIT with the elite grade."
+  }
+]

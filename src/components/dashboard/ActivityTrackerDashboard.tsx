@@ -364,7 +364,10 @@ export default function ActivityTrackerDashboard() {
               {records.length > 0 ? (
                 <div className="space-y-3">
                   {records.map((item) => {
-                    const proofUrl = `/documents?dept=${encodeURIComponent(item.department)}&year=${encodeURIComponent(item.academicYear)}&criterion=${encodeURIComponent(item.proofDoc.criterion)}&query=${encodeURIComponent(item.proofDoc.searchQuery)}`;
+                    // Link to the exact proof file (by name) in the repository bucket for this year / dept / metric
+                    const proofQuery = (item.proofDoc.name || item.proofDoc.searchQuery).replace(/\.[^/.]+$/, '');
+                    const proofMetric = (item.proofDoc.subCriterion || '').split(' ')[0];
+                    const proofUrl = `/documents?dept=${encodeURIComponent(item.department)}&year=${encodeURIComponent(item.academicYear)}&criterion=${encodeURIComponent(item.proofDoc.criterion)}${proofMetric ? `&subCriterion=${encodeURIComponent(proofMetric)}` : ''}&query=${encodeURIComponent(proofQuery)}`;
 
                     return (
                       <div

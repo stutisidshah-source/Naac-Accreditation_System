@@ -27,6 +27,22 @@ export interface ClassificationResult {
   requiredEvidence?: string[];
   evidenceAudit?: EvidenceAuditItem[];
   alternativeCriteria?: { criterion: string; score: number; metric: string }[];
+  /** Weighted-entity score S(D, Mj) of the winning metric (project formula). */
+  lexicalScore?: number;
+  /** Cosine similarity between the document and the winning metric's embedding (0-1), if embeddings ran. */
+  semanticSimilarity?: number;
+  /** 'hybrid' = weighted-entity score + embeddings, 'lexical' = weighted-entity score only. */
+  method?: 'hybrid' | 'lexical';
+  /** True when the engines disagree or the evidence is weak - a human should confirm the bucket. */
+  needsReview?: boolean;
+  reviewReason?: string;
+  engines?: { lexical?: string; semantic?: string };
+  /** who the mapping was computed for: faculty / student / institution (null = unknown) */
+  audience?: 'faculty' | 'student' | 'institution' | null;
+  /** the AI's suggestion for the audience, with the phrases that led to it */
+  audienceGuess?: { value: 'faculty' | 'student' | 'institution' | null; cues: string[] };
+  /** text the classifier read (OCR / PDF) - lets the UI re-run the mapping cheaply without re-uploading */
+  analysedText?: string;
   extractedMetadata: {
     candidateName?: string;
     courseOrTitle?: string;
@@ -34,6 +50,8 @@ export interface ClassificationResult {
     rollNumber?: string;
     scoreOrGrade?: string;
     metricRef?: string;
+    /** latest dated month found in the text, e.g. "Jul 2025" - shown to the user for verification */
+    documentDate?: string;
   };
 }
 
@@ -48,6 +66,51 @@ interface CriterionDefinition {
     weight: number;
     explanation: string;
   }[];
+}
+
+/** Whole-word/phrase match so short keywords (dst, ece, cad...) never fire inside other words or noise. */
+function hasKeyword(haystack: string, kw: string): boolean {
+  const esc = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp('(?<![a-z0-9])' + esc + '(?![a-z0-9])').test(haystack);
+}
+
+/** Semantic evidence produced by src/lib/semanticClassifier.ts (cosine similarity per metric code). */
+export interface SemanticEvidence {
+  /** metric code (e.g. "3.6.1") -> cosine similarity in [0, 1] */
+  sims: Record<string, number>;
+  model: string;
+  ms?: number;
+}
+
+// Hybrid fusion (the weighted-entity formula itself is NOT modified; these only blend the two signals)
+const LEX_HALF = 15; // S at which the lexical signal is 50% - same midpoint as the confidence formula
+const SEM_FLOOR = 0.2; // cosine below this carries no semantic evidence
+const SEM_SPAN = 0.45; // cosine range mapped onto 0..1 above the floor
+const FUSE_LEX = 0.5; // weight of the lexical signal in the fused score
+const SEM_CONFIDENT = 0.45; // a semantic winner at/above this that contradicts the keyword winner => review
+
+/** Occurrences of a keyword as a whole word / phrase - freq(ki, D) in the scoring formula. */
+function countKeyword(haystack: string, kw: string): number {
+  const esc = kw.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&');
+  const m = haystack.match(new RegExp('(?<![a-z0-9])' + esc + '(?![a-z0-9])', 'g'));
+  return m ? m.length : 0;
+}
+
+const MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+
+/** Derives the Indian academic year (Jul-Jun) from the latest "Month [day,] Year" date in the text. */
+function academicYearFromDates(lower: string): { ay: string; label: string } | null {
+  const re = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s*(?:\d{1,2}(?:st|nd|rd|th)?)?,?\s*(20\d{2})\b/g;
+  let best: { y: number; m: number } | null = null;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(lower)) !== null) {
+    const cand = { y: parseInt(m[2], 10), m: MONTHS.indexOf(m[1]) };
+    if (!best || cand.y * 12 + cand.m > best.y * 12 + best.m) best = cand;
+  }
+  if (!best) return null;
+  const start = best.m >= 6 ? best.y : best.y - 1;
+  const label = best.m >= 0 ? MONTHS[best.m].charAt(0).toUpperCase() + MONTHS[best.m].slice(1) + ' ' + best.y : String(best.y);
+  return { ay: `${start}-${String((start + 1) % 100).padStart(2, '0')}`, label };
 }
 
 export const NAAC_CRITERIA_TAXONOMY: CriterionDefinition[] = [
@@ -269,7 +332,8 @@ export const NAAC_CRITERIA_TAXONOMY: CriterionDefinition[] = [
           'national service scheme', 'nss camp', 'ncc cadet', 'blood donation camp', 'blood donation',
           'swachh bharat abhiyan', 'village adoption', 'unnat bharat abhiyan', 'community outreach',
           'neighbourhood community', 'extension activity', 'extension activities', 'social drive',
-          'rotaract', 'outreach activity report', 'community development initiative'
+          'rotaract', 'outreach activity report', 'community development initiative',
+          'nss', 'nss volunteers', 'nss unit', 'nss programme officer', 'nss core committee', 'nasha mukti', 'drug de-addiction', 'drug awareness', 'de-addiction', 'awareness lecture', 'awareness drive', 'awareness rally', 'awareness programme', 'awareness program', 'social responsibility', 'beneficiary group', 'plantation drive', 'tree plantation', 'cleanliness drive', 'health camp', 'ncc'
         ],
         weight: 13,
         explanation: 'Identified community extension and social outreach activity (NSS/NCC/Social Clubs). Classified under Criterion 3 (Metric 3.6.1).'
@@ -365,6 +429,7 @@ export const NAAC_CRITERIA_TAXONOMY: CriterionDefinition[] = [
           'machine learning workshop', 'data science workshop', 'python workshop',
           'competitive examination guidance', 'gate coaching', 'career counseling seminar',
           'soft skills workshop', 'language lab training', 'gre coaching attendance',
+          'nptel', 'swayam', 'coursera', 'non-credit course', 'online non-credit', 'has successfully completed', 'certification course', 'online certification',
           'aptitude training program', 'expert talk'
         ],
         weight: 14,
@@ -463,7 +528,8 @@ export const NAAC_CRITERIA_TAXONOMY: CriterionDefinition[] = [
         keywords: [
           'nptel', 'swayam', 'faculty development programme', 'fdp certificate',
           'sttp', 'refresher course', 'orientation program', 'pedagogy workshop',
-          'aicte-nittt', 'atal academy fdp', 'ugc-hrdc', 'online certification'
+          'aicte-nittt', 'atal academy fdp', 'ugc-hrdc', 'online certification',
+          'faculty development program', 'development programme', 'development program', '(fdp)', 'fdp', 'faculty development', 'short term training program', 'short-term training program', 'coursera', 'non-credit course', 'online non-credit', 'has successfully completed', 'has attended', 'assistant professor', 'nptel course', 'professional development'
         ],
         weight: 14,
         explanation: 'Identified Faculty Development Program (NPTEL, SWAYAM, FDP, STTP). NAAC QIF explicitly maps faculty training to Criterion 6 (Metric 6.3.1).'
@@ -954,10 +1020,117 @@ export function auditEvidence(text: string, metricPrefix: string): EvidenceAudit
   ];
 }
 
+// ---------------------------------------------------------------------------------------------------------
+// Audience: who is the document about?  Faculty and student documents map to different NAAC criteria
+// (e.g. an FDP / MOOC certificate is 6.3.1 for a teacher but 5.1.3 for a student), and the certificate text
+// alone often cannot tell them apart. The user confirms the audience; this module only suggests it.
+// ---------------------------------------------------------------------------------------------------------
+export type Audience = 'faculty' | 'student' | 'institution';
+
+export interface AudienceGuess {
+  value: Audience | null;
+  /** phrases that led to the suggestion, shown to the user */
+  cues: string[];
+}
+
+/** Metrics that only make sense for one audience. Everything else is neutral. */
+export const FACULTY_ONLY_METRICS = new Set(['2.4.2', '3.1.1', '3.5.1', '6.3.1', '6.3.2']);
+export const STUDENT_ONLY_METRICS = new Set(['1.3.2', '5.1.1', '5.1.3', '5.2.1', '5.3.1']);
+
+/** How strongly a metric is pushed down when it belongs to a different audience than the document's. */
+function audienceFactor(code: string, audience: Audience | null | undefined): number {
+  if (!audience) return 1;
+  if (audience === 'faculty') return STUDENT_ONLY_METRICS.has(code) ? 0.3 : FACULTY_ONLY_METRICS.has(code) ? 1.2 : 1;
+  if (audience === 'student') return FACULTY_ONLY_METRICS.has(code) ? 0.3 : STUDENT_ONLY_METRICS.has(code) ? 1.2 : 1;
+  // institution-wide documents (circulars, audits, minutes) are neither
+  return FACULTY_ONLY_METRICS.has(code) || STUDENT_ONLY_METRICS.has(code) ? 0.5 : 1;
+}
+
+const FACULTY_ZONE_CUES: [RegExp, string][] = [
+  [/\b(assistant|associate)\s+professor\b/, 'assistant/associate professor'],
+  [/\bprofessor\b/, 'professor'],
+  [/\bfaculty\b/, 'faculty'],
+  [/\blecturer\b/, 'lecturer'],
+  [/\bhead of (the )?department\b|\bhod\b/, 'HOD'],
+  [/\bph\.?\s?d\b/, 'Ph.D.']
+];
+const STUDENT_ZONE_CUES: [RegExp, string][] = [
+  [/\broll\s*(no|number)\b/, 'roll no'],
+  [/\bsap\s*(id|no)\b/, 'SAP ID'],
+  [/\bprn\b/, 'PRN'],
+  [/\bstudents?\b/, 'student'],
+  [/\b(b\.?\s?tech|m\.?\s?tech|b\.e\.|bachelor of|mca|bca)\b/, 'degree programme'],
+  [/\bteam\b/, 'team']
+];
+const FACULTY_DOC_CUES: [RegExp, string][] = [
+  [/\bfaculty development\b/, 'faculty development'],
+  [/\bfdp\b/, 'FDP'],
+  [/\bsttp\b/, 'STTP'],
+  [/\bshort[- ]term training program/, 'short-term training program'],
+  [/\b(teachers|teaching staff|faculty members)\b/, 'teachers / faculty members']
+];
+const STUDENT_DOC_CUES: [RegExp, string][] = [
+  [/\bstudents (participated|attended|enrolled|selected)\b/, 'students participated'],
+  [/\b(sap id|roll no|roll number|prn)\b/, 'student ID'],
+  [/\bno\. of students\b/, 'no. of students']
+];
+const INSTITUTION_DOC_CUES: [RegExp, string][] = [
+  [/\b(circular|minutes of|agenda)\b/, 'circular / minutes'],
+  [/\b(tax )?invoice\b/, 'invoice'],
+  [/\b(audit report|green audit|energy audit)\b/, 'audit'],
+  [/\bmemorandum of understanding\b|\bmou\b/, 'MoU'],
+  [/\b(policy|sanction order|accreditation|naac|iqac)\b/, 'policy / IQAC']
+];
+
+/**
+ * Suggest who a document is about. Role words are looked for mainly next to the recipient's name
+ * (signatories such as "Dr. X, Convener" would otherwise make every certificate look like a faculty one).
+ */
+export function detectAudience(text: string, candidateName?: string): AudienceGuess {
+  const t = (text || '').replace(/\s+/g, ' ');
+  const lower = t.toLowerCase();
+
+  let zone = '';
+  const nameIdx = candidateName ? t.indexOf(candidateName) : -1;
+  if (candidateName && nameIdx >= 0) {
+    zone = t.slice(Math.max(0, nameIdx - 80), nameIdx + candidateName.length + 160);
+  } else {
+    const m = lower.match(/certify that|awarded to|presented to|presented with/);
+    if (m && m.index !== undefined) zone = t.slice(m.index, m.index + 220);
+  }
+  const zl = zone.toLowerCase();
+
+  const tally = (zoneCues: [RegExp, string][], docCues: [RegExp, string][]) => {
+    let score = 0;
+    const found: string[] = [];
+    for (const [re, label] of zoneCues) if (zl && re.test(zl)) { score += 2; found.push(label); }
+    for (const [re, label] of docCues) if (re.test(lower)) { score += 1; if (!found.includes(label)) found.push(label); }
+    return { score, found };
+  };
+
+  const faculty = tally(FACULTY_ZONE_CUES, FACULTY_DOC_CUES);
+  const student = tally(STUDENT_ZONE_CUES, STUDENT_DOC_CUES);
+  const institution = tally([], INSTITUTION_DOC_CUES);
+
+  const ranked = ([
+    ['faculty', faculty],
+    ['student', student],
+    ['institution', institution]
+  ] as [Audience, { score: number; found: string[] }][]).sort((a, b) => b[1].score - a[1].score);
+
+  const [best, second] = ranked;
+  if (best[1].score >= 2 && best[1].score >= second[1].score + 1) {
+    return { value: best[0], cues: best[1].found.slice(0, 4) };
+  }
+  return { value: null, cues: [] };
+}
+
 export function classifyDocument(
   fileName: string,
   contentSnippet?: string,
-  customTaxonomy?: CriterionDefinition[]
+  customTaxonomy?: CriterionDefinition[],
+  semantic?: SemanticEvidence | null,
+  audience?: Audience | null
 ): ClassificationResult {
   const cleanSnippet = (contentSnippet || '').replace(/\s+/g, ' ');
   const combined = `${fileName} ${cleanSnippet}`.toLowerCase();
@@ -966,15 +1139,28 @@ export function classifyDocument(
   const detectedKeywords: string[] = [];
   const extracted: ClassificationResult['extractedMetadata'] = {};
 
-  // 1. Extract Candidate Name (Dr. / Prof. / Mr. / Ms. / certify that ...)
-  const nameMatch = rawText.match(/(?:Dr\.|Prof\.|Mr\.|Mrs\.|Ms\.)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)/);
-  if (nameMatch) {
-    extracted.candidateName = nameMatch[0];
+  // 1. Extract Candidate Name (recipient, never the signatories)
+  const recipientAfter = rawText.match(/(?:certify that|awarded to|presented to|presented with|conferred (?:up)?on)(.{0,60})/i);
+  const nameRe = /([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,}){1,3})/;
+  const nameBefore = rawText.match(/([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,}){1,3})\s+has\s+(?:successfully\s+)?(?:completed|attended|participated|undergone)/);
+  // Coursera-style layout: a date line followed by a line holding only the recipient's name
+  const snippetLines = (contentSnippet || '').split(/\r?\n/);
+  let lineLayoutName: string | null = null;
+  for (let i = 1; i < snippetLines.length && !lineLayoutName; i++) {
+    const prevIsDate = /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*\d{1,2},?\s*20\d{2}\b/i.test(snippetLines[i - 1]);
+    const nameOnly = snippetLines[i].trim().match(/^([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,}){1,3})$/);
+    if (prevIsDate && nameOnly) lineLayoutName = nameOnly[1];
+  }
+  const afterName = recipientAfter ? recipientAfter[1].match(nameRe) : null;
+  if (lineLayoutName) {
+    extracted.candidateName = lineLayoutName;
+  } else if (afterName) {
+    extracted.candidateName = afterName[1];
+  } else if (nameBefore) {
+    extracted.candidateName = nameBefore[1];
   } else {
-    const certMatch = rawText.match(/certify that\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)/i);
-    if (certMatch) {
-      extracted.candidateName = certMatch[1];
-    }
+    const withDesignation = rawText.match(/([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,}){1,2}),?\s+(?:Assistant\s+|Associate\s+)?Professor\b/);
+    if (withDesignation) extracted.candidateName = withDesignation[1];
   }
 
   // 2. Extract Roll Number (e.g. NPTEL23CS45..., 20BCE1024, etc.)
@@ -983,9 +1169,60 @@ export function classifyDocument(
     extracted.rollNumber = nptelRoll[0].toUpperCase();
   }
 
+  // Audience: confirmed by the user if given, otherwise the AI's suggestion
+  const audienceGuess = detectAudience(cleanSnippet, extracted.candidateName);
+  const usedAudience: Audience | null = audience ?? audienceGuess.value;
+
   // 3. Multi-Criteria Scoring Engine (Dynamic Cloud Taxonomy or Fallback)
   const activeTaxonomy = (customTaxonomy && customTaxonomy.length > 0) ? customTaxonomy : NAAC_CRITERIA_TAXONOMY;
 
+  // ---- Weighted-entity scoring (project formula, unchanged) --------------------------------------
+  //   S(D, Mj) = Wj * SUM_i I(ki in D) * ln(1 + freq(ki, D)),   Wj in [9, 15]
+  //   C(D)     = 85 + 13 / (1 + exp(-0.15 * (Smax - 15)))        -> 85..98 %
+  // Embeddings (optional "semantic" evidence) are fused on top as an independent signal; they never
+  // change S itself.
+  interface MetricScore {
+    criterionId: string;
+    criterionName: string;
+    rule: CriterionDefinition['rules'][0];
+    code: string;
+    S: number;
+    matched: string[];
+    sem: number;
+    fused: number;
+  }
+  const hasSem = !!semantic && Object.keys(semantic.sims).length > 0;
+  const metricScores: MetricScore[] = [];
+  for (const crit of activeTaxonomy) {
+    for (const rule of crit.rules) {
+      let sum = 0;
+      const matched: string[] = [];
+      for (const kw of rule.keywords) {
+        const freq = countKeyword(combined, kw);
+        if (freq > 0) {
+          sum += Math.log(1 + freq);
+          matched.push(kw);
+        }
+      }
+      const S = rule.weight * sum;
+      const code = rule.metric.split(' ')[0];
+      const sem = hasSem ? semantic!.sims[code] ?? 0 : 0;
+      const lexN = S / (S + LEX_HALF);
+      const semN = Math.min(1, Math.max(0, (sem - SEM_FLOOR) / SEM_SPAN));
+      const blended = hasSem ? FUSE_LEX * lexN + (1 - FUSE_LEX) * semN : lexN;
+      const fused = blended * audienceFactor(code, usedAudience);
+      metricScores.push({ criterionId: crit.id, criterionName: crit.name, rule, code, S, matched, sem, fused });
+    }
+  }
+
+  const byFused = [...metricScores].sort((x, y) => y.fused - x.fused || y.S - x.S);
+  // each engine's own favourite, judged within the document's audience (a student document cannot be 6.3.1)
+  const af = (m: MetricScore) => audienceFactor(m.code, usedAudience);
+  const lexWinner = [...metricScores].sort((x, y) => y.S * af(y) - x.S * af(x))[0];
+  const semWinner = hasSem ? [...metricScores].sort((x, y) => y.sem * af(y) - x.sem * af(x))[0] : undefined;
+  const winner = byFused[0];
+
+  // best metric per criterion (for the UI's alternative suggestions)
   const criteriaScores: {
     criterionId: string;
     criterionName: string;
@@ -993,92 +1230,90 @@ export function classifyDocument(
     bestRule: CriterionDefinition['rules'][0];
     matchedKeywords: string[];
   }[] = [];
-
   for (const crit of activeTaxonomy) {
-    let bestRule = crit.rules[0];
-    let maxRuleScore = 0;
-    let totalCritScore = 0;
-    const critMatchedKeywords: string[] = [];
-
-    for (const rule of crit.rules) {
-      let ruleMatches = 0;
-      for (const kw of rule.keywords) {
-        if (combined.includes(kw)) {
-          ruleMatches++;
-          if (!critMatchedKeywords.includes(kw)) {
-            critMatchedKeywords.push(kw);
-          }
-        }
-      }
-
-      if (ruleMatches > 0) {
-        const ruleScore = ruleMatches * rule.weight;
-        totalCritScore += ruleScore;
-        if (ruleScore > maxRuleScore) {
-          maxRuleScore = ruleScore;
-          bestRule = rule;
-        }
-      }
+    const best = byFused.find(m => m.criterionId === crit.id);
+    if (best) {
+      criteriaScores.push({
+        criterionId: crit.id,
+        criterionName: crit.name,
+        score: Math.round(best.fused * 1000) / 10,
+        bestRule: best.rule,
+        matchedKeywords: best.matched
+      });
     }
-
-    criteriaScores.push({
-      criterionId: crit.id,
-      criterionName: crit.name,
-      score: totalCritScore,
-      bestRule,
-      matchedKeywords: critMatchedKeywords
-    });
   }
-
-  // Sort criteria by score descending
-  criteriaScores.sort((a, b) => b.score - a.score);
-
+  criteriaScores.sort((x, y) => y.score - x.score);
   const topMatch = criteriaScores[0];
+
   let criterion: string;
   let subCriterion: string;
   let docCategory: string;
   let explanation: string;
+  let confidence: number;
+  let needsReview = false;
+  let reviewReason: string | undefined;
 
-  if (topMatch.score > 0) {
-    criterion = topMatch.criterionId;
-    subCriterion = topMatch.bestRule.metric;
-    docCategory = topMatch.bestRule.category;
-    explanation = topMatch.bestRule.explanation;
+  if (winner && winner.fused > 0) {
+    criterion = winner.criterionId;
+    subCriterion = winner.rule.metric;
+    docCategory = winner.rule.category;
+    explanation = winner.rule.explanation;
+
+    if (winner.S > 0) {
+      confidence = Math.round(85 + 13 / (1 + Math.exp(-0.15 * (winner.S - 15))));
+    } else {
+      // semantic-only evidence: the keyword formula has nothing to say, so scale by similarity instead
+      confidence = Math.round(40 + 45 * Math.min(1, Math.max(0, (winner.sem - SEM_FLOOR) / 0.5)));
+      needsReview = true;
+      reviewReason = 'No keyword evidence - matched by meaning only';
+    }
+
+    if (hasSem && lexWinner.S > 0 && semWinner && semWinner.sem >= SEM_CONFIDENT && lexWinner.code !== semWinner.code) {
+      needsReview = true;
+      reviewReason = 'Keyword score favours ' + lexWinner.code + ', meaning favours ' + semWinner.code;
+    } else if (!hasSem && winner.S < 10) {
+      needsReview = true;
+      reviewReason = 'Weak keyword evidence';
+    }
+    if (!usedAudience && (FACULTY_ONLY_METRICS.has(winner.code) || STUDENT_ONLY_METRICS.has(winner.code))) {
+      needsReview = true;
+      reviewReason = reviewReason || 'Faculty or student? ' + winner.code + ' depends on who the document is about';
+    }
+    if (needsReview) explanation = 'Needs review: ' + reviewReason + '. ' + explanation;
   } else {
-    // Intelligent fallback for zero-score documents
-    const isStudentAward = combined.includes('student') || 
-                           combined.includes('certificate') || 
-                           combined.includes('award') || 
-                           combined.includes('winner') || 
-                           combined.includes('prize') || 
-                           combined.includes('participat') || 
-                           combined.includes('trophy') ||
-                           combined.includes('hack') ||
-                           combined.includes('competition');
+    // No keyword or semantic evidence at all: weak heuristic guess, flagged for manual review
+    const hasAwardCue = /\b(awards?|winners?|prizes?|trophy|trophies|medals?|competitions?|hackathons?|runner[- ]?up)\b/.test(combined);
+    const hasFacultyCue = /\b(assistant professor|associate professor|professor|faculty|teachers?|lecturers?|fdp|sttp)\b/.test(combined);
+    confidence = 30;
+    needsReview = true;
+    reviewReason = 'No NAAC evidence found in the document';
 
-    if (isStudentAward) {
+    if (hasAwardCue) {
       criterion = 'Criterion 5';
       subCriterion = '5.3.1 Sports, Cultural Awards & Hackathon Recognitions (SIH)';
       docCategory = 'Sports Championship, Cultural Award & Hackathon Trophy';
-      explanation = 'Identified student recognition, prize, competition, or certificate proof. Mapped to Criterion 5 (Metric 5.3.1).';
-      detectedKeywords.push('Student Recognition / Certificate');
+      explanation = 'Needs review: award / competition wording suggests Criterion 5 (5.3.1).';
+      detectedKeywords.push('Award / Competition wording');
+    } else if (hasFacultyCue) {
+      criterion = 'Criterion 6';
+      subCriterion = '6.3.1 Faculty Welfare & Professional Development Support';
+      docCategory = 'NPTEL / SWAYAM / FDP Faculty Development Certificate';
+      explanation = 'Needs review: faculty wording suggests Criterion 6 (6.3.1).';
+      detectedKeywords.push('Faculty wording');
     } else {
       criterion = 'Criterion 6';
       subCriterion = '6.3.1 Faculty Welfare & Professional Development Support';
       docCategory = 'Academic Quality Record';
-      explanation = 'Auto-classified based on institutional quality documentation criteria.';
+      explanation = 'Needs review: no NAAC keyword or semantic evidence found; placed in a default bucket.';
     }
   }
 
-  if (topMatch.matchedKeywords.length > 0) {
-    detectedKeywords.push(...topMatch.matchedKeywords.slice(0, 5));
+  if (winner && winner.matched.length > 0) {
+    detectedKeywords.push(...winner.matched.slice(0, 5));
   }
-
-  // Confidence calculation (scaled between 88% and 98% based on match strength)
-  let confidence = 85;
-  if (topMatch.score >= 20) confidence = 96;
-  else if (topMatch.score >= 10) confidence = 92;
-  else if (topMatch.score > 0) confidence = 88;
+  if (hasSem && winner && winner.sem >= SEM_FLOOR) {
+    detectedKeywords.push('Semantic match ' + Math.round(winner.sem * 100) + '%');
+  }
 
   // 4. Department Inference
   let department = 'CSE';
@@ -1101,94 +1336,95 @@ export function classifyDocument(
   // Domain keywords check first
   if (!deptMatched) {
     if (
-      combined.includes('data science') ||
-      combined.includes('(data science)') ||
-      combined.includes('cseds') ||
-      combined.includes('cse (ds)') ||
-      combined.includes('artificial intelligence') ||
-      combined.includes('machine learning') ||
-      combined.includes('deep learning') ||
-      combined.includes('neural network') ||
-      combined.includes('natural language processing') ||
-      combined.includes('nlp') ||
-      combined.includes('aids')
+      hasKeyword(combined, 'data science') ||
+      hasKeyword(combined, '(data science)') ||
+      hasKeyword(combined, 'cseds') ||
+      hasKeyword(combined, 'cse (ds)') ||
+      hasKeyword(combined, 'artificial intelligence') ||
+      hasKeyword(combined, 'machine learning') ||
+      hasKeyword(combined, 'deep learning') ||
+      hasKeyword(combined, 'neural network') ||
+      hasKeyword(combined, 'natural language processing') ||
+      hasKeyword(combined, 'nlp') ||
+      hasKeyword(combined, 'aids')
     ) {
       department = 'AIDS';
       deptMatched = true;
       detectedKeywords.push('AI & Data Science domain');
     } else if (
-      combined.includes('cloud computing') ||
-      combined.includes('computer science') ||
-      combined.includes('compiler') ||
-      combined.includes('data structure') ||
-      combined.includes('operating system') ||
-      combined.includes('python') ||
-      combined.includes('java') ||
-      combined.includes('cybersecurity') ||
-      combined.includes('cryptography') ||
-      combined.includes('cse')
+      hasKeyword(combined, 'cloud computing') ||
+      hasKeyword(combined, 'computer science') ||
+      hasKeyword(combined, 'compiler') ||
+      hasKeyword(combined, 'data structure') ||
+      hasKeyword(combined, 'operating system') ||
+      hasKeyword(combined, 'python') ||
+      hasKeyword(combined, 'java') ||
+      hasKeyword(combined, 'cybersecurity') ||
+      hasKeyword(combined, 'cyber security') ||
+      hasKeyword(combined, 'cryptography') ||
+      hasKeyword(combined, 'cse')
     ) {
       department = 'CSE';
       deptMatched = true;
       detectedKeywords.push('Computer Science & Engineering domain');
     } else if (
-      combined.includes('vlsi') ||
-      combined.includes('signal processing') ||
-      combined.includes('wireless') ||
-      combined.includes('embedded') ||
-      combined.includes('microcontroller') ||
-      combined.includes('electronics') ||
-      combined.includes('ece')
+      hasKeyword(combined, 'vlsi') ||
+      hasKeyword(combined, 'signal processing') ||
+      hasKeyword(combined, 'wireless') ||
+      hasKeyword(combined, 'embedded') ||
+      hasKeyword(combined, 'microcontroller') ||
+      hasKeyword(combined, 'electronics') ||
+      hasKeyword(combined, 'ece')
     ) {
       department = 'ECE';
       deptMatched = true;
       detectedKeywords.push('Electronics & Comm domain');
     } else if (
-      combined.includes('thermal') ||
-      combined.includes('thermodynamics') ||
-      combined.includes('cad') ||
-      combined.includes('cam') ||
-      combined.includes('fluid mechanics') ||
-      combined.includes('mechanical') ||
-      combined.includes('manufacturing')
+      hasKeyword(combined, 'thermal') ||
+      hasKeyword(combined, 'thermodynamics') ||
+      hasKeyword(combined, 'cad') ||
+      hasKeyword(combined, 'cam') ||
+      hasKeyword(combined, 'fluid mechanics') ||
+      hasKeyword(combined, 'mechanical') ||
+      hasKeyword(combined, 'manufacturing')
     ) {
       department = 'ME';
       deptMatched = true;
       detectedKeywords.push('Mechanical Engineering domain');
     } else if (
-      combined.includes('civil') ||
-      combined.includes('concrete') ||
-      combined.includes('structural') ||
-      combined.includes('geotechnical') ||
-      combined.includes('surveying')
+      hasKeyword(combined, 'civil') ||
+      hasKeyword(combined, 'concrete') ||
+      hasKeyword(combined, 'structural') ||
+      hasKeyword(combined, 'geotechnical') ||
+      hasKeyword(combined, 'surveying')
     ) {
       department = 'CE';
       deptMatched = true;
       detectedKeywords.push('Civil Engineering domain');
     } else if (
-      combined.includes('electrical') ||
-      combined.includes('power system') ||
-      combined.includes('power electronics') ||
-      combined.includes('solar photovoltaic') ||
-      combined.includes('eee')
+      hasKeyword(combined, 'electrical') ||
+      hasKeyword(combined, 'power system') ||
+      hasKeyword(combined, 'power electronics') ||
+      hasKeyword(combined, 'solar photovoltaic') ||
+      hasKeyword(combined, 'eee')
     ) {
       department = 'EEE';
       deptMatched = true;
       detectedKeywords.push('Electrical & Electronics domain');
     } else if (
-      combined.includes('biotech') ||
-      combined.includes('bioprocess') ||
-      combined.includes('genomics') ||
-      combined.includes('bio')
+      hasKeyword(combined, 'biotech') ||
+      hasKeyword(combined, 'bioprocess') ||
+      hasKeyword(combined, 'genomics') ||
+      hasKeyword(combined, 'bio')
     ) {
       department = 'BT';
       deptMatched = true;
       detectedKeywords.push('Biotechnology domain');
     } else if (
-      combined.includes('information technology') ||
-      combined.includes('web technologies') ||
-      combined.includes('cloud devops') ||
-      combined.includes('it department')
+      hasKeyword(combined, 'information technology') ||
+      hasKeyword(combined, 'web technologies') ||
+      hasKeyword(combined, 'cloud devops') ||
+      hasKeyword(combined, 'it department')
     ) {
       department = 'IT';
       deptMatched = true;
@@ -1212,6 +1448,7 @@ export function classifyDocument(
     subCriterion.startsWith('2.2') || // Overall STR
     subCriterion.startsWith('2.5') || // Controller of Examinations CIE
     subCriterion.startsWith('2.7') || // SSS
+    subCriterion.startsWith('3.6') || // NSS / extension activities
     subCriterion.startsWith('1.4');   // Institutional Feedback ATR
 
   if (!deptMatched && isInstitutional) {
@@ -1220,18 +1457,21 @@ export function classifyDocument(
     detectedKeywords.push('Institution-Wide Scope');
   }
 
-  // 5. Academic Year Extraction
+  // 5. Academic Year Extraction: explicit "2023-24" > date-derived (Jul-Jun) > bare year
   let academicYear = '2026-27'; // default active year
-  if (combined.includes('2026-27') || combined.includes('26-27') || combined.includes('2026')) {
-    academicYear = '2026-27';
-  } else if (combined.includes('2025-26') || combined.includes('25-26') || combined.includes('2025')) {
-    academicYear = '2025-26';
-  } else if (combined.includes('2024-25') || combined.includes('24-25') || combined.includes('2024')) {
-    academicYear = '2024-25';
-  } else if (combined.includes('2023-24') || combined.includes('23-24') || combined.includes('2023')) {
-    academicYear = '2023-24';
-  } else if (combined.includes('2022-23') || combined.includes('22-23') || combined.includes('2022')) {
-    academicYear = '2022-23';
+  const explicitAy = combined.match(/\b(20\d{2})\s*[-–\/]\s*(\d{2})\b/);
+  const dateAy = academicYearFromDates(combined);
+  if (dateAy) extracted.documentDate = dateAy.label;
+  if (explicitAy && (parseInt(explicitAy[1], 10) + 1) % 100 === parseInt(explicitAy[2], 10)) {
+    academicYear = `${explicitAy[1]}-${explicitAy[2]}`;
+  } else if (dateAy) {
+    academicYear = dateAy.ay;
+  } else {
+    const years = (combined.match(/\b20\d{2}\b/g) || []).map(Number);
+    if (years.length > 0) {
+      const y = Math.max(...years);
+      academicYear = `${y - 1}-${String(y % 100).padStart(2, '0')}`;
+    }
   }
 
   // Canonical Bucket Path: [Year] / [Dept] / [Criterion_X] / [MetricCode]
@@ -1277,6 +1517,17 @@ export function classifyDocument(
     requiredEvidence,
     evidenceAudit,
     alternativeCriteria,
+    lexicalScore: winner ? Math.round(winner.S * 10) / 10 : 0,
+    semanticSimilarity: hasSem && winner ? Math.round(winner.sem * 1000) / 1000 : undefined,
+    method: hasSem ? 'hybrid' : 'lexical',
+    audience: usedAudience,
+    audienceGuess,
+    needsReview,
+    reviewReason,
+    engines: {
+      lexical: lexWinner && lexWinner.S > 0 ? lexWinner.code : undefined,
+      semantic: semWinner && semWinner.sem >= SEM_FLOOR ? semWinner.code : undefined
+    },
     extractedMetadata: extracted
   };
 }

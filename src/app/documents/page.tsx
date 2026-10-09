@@ -2,6 +2,9 @@
 
 import React, { useState, useMemo, useCallback, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { createPortal } from 'react-dom';
+import UploadEvidenceModal from '@/components/documents/UploadEvidenceModal';
+import { ACADEMIC_YEARS, DEPARTMENTS, DEFAULT_CRITERIA } from '@/lib/documentOptions';
 import {
   Folder,
   FolderOpen,
@@ -39,104 +42,6 @@ import {
   ClassificationResult
 } from '@/lib/api';
 
-const ACADEMIC_YEARS = ['2025-26', '2024-25', '2023-24', '2022-23'];
-const DEPARTMENTS = [
-  { code: 'CSE', name: 'Computer Science & Engg' },
-  { code: 'AIDS', name: 'AI & Data Science' },
-  { code: 'IT', name: 'Information Technology' },
-  { code: 'ECE', name: 'Electronics & Comm.' },
-  { code: 'EEE', name: 'Electrical & Electronics' },
-  { code: 'ME', name: 'Mechanical Engg' },
-  { code: 'CE', name: 'Civil Engg' },
-  { code: 'BT', name: 'Biotechnology' },
-  { code: 'ALL', name: 'Institutional / All' }
-];
-
-const DEFAULT_CRITERIA: CriterionMeta[] = [
-  {
-    id: 'Criterion 1',
-    name: 'Curricular Aspects',
-    description: 'Curriculum design, academic flexibility, syllabus enrichment, feedback',
-    subCriteria: [
-      '1.1.1 Curriculum Design & Development',
-      '1.2.1 Academic Flexibility & Electives',
-      '1.3.1 Value-Added Enrichment Courses',
-      '1.4.1 Stakeholder Feedback & Analysis'
-    ]
-  },
-  {
-    id: 'Criterion 2',
-    name: 'Teaching-Learning & Evaluation',
-    description: 'Student enrollment, diversity, faculty quality, evaluation, outcomes',
-    subCriteria: [
-      '2.1.1 Student Enrollment & Sanctioned Intake',
-      '2.2.1 Student Diversity & Reservation Metrics',
-      '2.4.1 Full-time Faculty Retention & Experience',
-      '2.6.1 Course Outcomes (CO) & Program Attainment'
-    ]
-  },
-  {
-    id: 'Criterion 3',
-    name: 'Research, Innovations & Extension',
-    description: 'Extramural grants, publications, patents, incubation, MoUs, outreach',
-    subCriteria: [
-      '3.1.1 Extramural Research Grants & Sponsoring Agencies',
-      '3.2.1 Innovation Ecosystem & Incubation Center',
-      '3.2.2 Workshops/Seminars on Research Methodology, IPR & Entrepreneurship',
-      '3.3.1 Scopus & SCI Journal Publications',
-      '3.4.1 Intellectual Property (Patents Published & Granted)',
-      '3.5.1 Industry Collaborations & Active MoUs'
-    ]
-  },
-  {
-    id: 'Criterion 4',
-    name: 'Infrastructure & Learning Resources',
-    description: 'Physical campus, smart classrooms, library automation, computing setup',
-    subCriteria: [
-      '4.1.1 Campus Infrastructure & ICT Enabled Classrooms',
-      '4.2.1 Central Library Automation (ILMS) & Subscriptions',
-      '4.3.1 Bandwidth & High-Performance Computing Setup',
-      '4.4.1 Physical & Academic Maintenance Budget Audit'
-    ]
-  },
-  {
-    id: 'Criterion 5',
-    name: 'Student Support & Progression',
-    description: 'Scholarships, placements, higher education, sports/cultural awards, alumni',
-    subCriteria: [
-      '5.1.1 Government & Institutional Scholarships',
-      '5.1.3 Capacity Building, Skill Enhancement & Technology Bootcamps',
-      '5.2.1 Campus Placements & Higher Education Progression',
-      '5.3.1 Sports, Cultural Awards & Hackathon Recognitions (SIH)',
-      '5.3.2 Sports & Cultural Events / Competitions Organized by Institution',
-      '5.4.1 Registered Alumni Association Contributions'
-    ]
-  },
-  {
-    id: 'Criterion 6',
-    name: 'Governance, Leadership & Management',
-    description: 'Institutional vision, e-governance, faculty welfare, financial audits, IQAC',
-    subCriteria: [
-      '6.1.1 Decentralized Governance & Vision',
-      '6.2.1 Implementation of Institutional E-Governance',
-      '6.3.1 Faculty Welfare & Professional Development Support',
-      '6.4.1 Financial Resource Mobilization & Audit Reports',
-      '6.5.1 Internal Quality Assurance Cell (IQAC) Quality Initiatives'
-    ]
-  },
-  {
-    id: 'Criterion 7',
-    name: 'Institutional Values & Best Practices',
-    description: 'Gender equity, environmental sustainability, green audit, best practices',
-    subCriteria: [
-      '7.1.1 Gender Equity & Campus Safety Initiatives',
-      '7.1.2 Environmental Sustainability & Green Audit Report',
-      '7.2.1 Two Institutional Best Practices Dossier',
-      '7.3.1 Institutional Distinctiveness in Engineering'
-    ]
-  }
-];
-
 function DocumentsPageContent() {
   const { showToast } = useToast();
   const searchParams = useSearchParams();
@@ -157,20 +62,9 @@ function DocumentsPageContent() {
 
   // Modals States
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [uploadInitial, setUploadInitial] = useState<{ year?: string; dept?: string; criterion?: string }>({});
   const [previewDoc, setPreviewDoc] = useState<BucketDocument | null>(null);
 
-  // Upload Form State with Auto-Bucketing
-  const [uploadFile, setUploadFile] = useState<File | null>(null);
-  const [uploadFileName, setUploadFileName] = useState('');
-  const [uploadTitle, setUploadTitle] = useState('');
-  const [uploadYear, setUploadYear] = useState('2025-26');
-  const [uploadDept, setUploadDept] = useState('CSE');
-  const [uploadCriterion, setUploadCriterion] = useState('Criterion 6');
-  const [uploadSubCriterion, setUploadSubCriterion] = useState('6.3.1 Faculty Welfare & Professional Development Support');
-  const [isUploading, setIsUploading] = useState(false);
-  const [isClassifying, setIsClassifying] = useState(false);
-  const [classificationData, setClassificationData] = useState<ClassificationResult | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch documents from backend API
   const loadDocuments = useCallback(async (overrideFilters?: {
@@ -230,239 +124,19 @@ function DocumentsPageContent() {
     if (urlQuery && urlQuery !== searchQuery) setSearchQuery(urlQuery);
   }, [searchParams]);
 
-  // Sync sub-criteria options when criterion changes in upload modal
-  const currentCriterionMeta = useMemo(() => {
-    return criteriaMeta.find(c => c.id === uploadCriterion) || criteriaMeta[0];
-  }, [criteriaMeta, uploadCriterion]);
-
+  // Keep the page behind the document preview still, and release it again however it closes
   useEffect(() => {
-    if (currentCriterionMeta?.subCriteria?.length) {
-      const metricPrefix = (uploadSubCriterion || '').split(' ')[0]; // e.g. "5.3.1"
-      const matchingSub = currentCriterionMeta.subCriteria.find(
-        s => s === uploadSubCriterion || (metricPrefix && s.startsWith(metricPrefix))
-      );
-      if (matchingSub) {
-        if (uploadSubCriterion !== matchingSub) {
-          setUploadSubCriterion(matchingSub);
-        }
-      } else {
-        setUploadSubCriterion(currentCriterionMeta.subCriteria[0]);
-      }
-    }
-  }, [currentCriterionMeta, uploadSubCriterion]);
-
-  // Handle Real File Selection with AI Auto-Classification & PDF Stream Extraction
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setUploadFile(file);
-      setUploadFileName(file.name);
-      const cleanTitle = file.name
-        .replace(/\.[^/.]+$/, '')
-        .replace(/[_-]/g, ' ')
-        .replace(/\b\w/g, l => l.toUpperCase());
-      setUploadTitle(cleanTitle);
-
-      // Instant optimistic pre-mapping (0ms client latency)
-      const lower = file.name.toLowerCase();
-      if (lower.includes('hackathon') || lower.includes('winner') || lower.includes('prize') || lower.includes('sih') || lower.includes('trophy') || lower.includes('place')) {
-        setUploadCriterion('Criterion 5');
-        setUploadSubCriterion('5.3.1 Sports, Cultural Awards & Hackathon Recognitions (SIH)');
-      } else if (lower.includes('nptel') || lower.includes('swayam') || lower.includes('fdp')) {
-        setUploadCriterion('Criterion 6');
-        setUploadSubCriterion('6.3.1 Faculty Welfare & Professional Development Support');
-      } else if (lower.includes('scopus') || lower.includes('ieee') || lower.includes('journal') || lower.includes('sci')) {
-        setUploadCriterion('Criterion 3');
-        setUploadSubCriterion('3.3.1 Scopus & SCI Indexed Journal Publications');
-      } else if (lower.includes('patent') || lower.includes('ipr')) {
-        setUploadCriterion('Criterion 3');
-        setUploadSubCriterion('3.4.1 Intellectual Property (Patents Published & Granted)');
-      } else if (lower.includes('grant') || lower.includes('serb') || lower.includes('dst')) {
-        setUploadCriterion('Criterion 3');
-        setUploadSubCriterion('3.1.1 Extramural Research Grants (Government & Industry)');
-      } else if (lower.includes('bos') || lower.includes('syllabus') || lower.includes('curriculum')) {
-        setUploadCriterion('Criterion 1');
-        setUploadSubCriterion('1.1.1 Curriculum Design & Academic Flexibility');
-      } else if (lower.includes('cie') || lower.includes('exam') || lower.includes('evaluation')) {
-        setUploadCriterion('Criterion 2');
-        setUploadSubCriterion('2.5.1 Continuous Internal Evaluation (CIE) System');
-      } else if (lower.includes('green') || lower.includes('solar') || lower.includes('energy') || lower.includes('environment')) {
-        setUploadCriterion('Criterion 7');
-        setUploadSubCriterion('7.1.2 Environmental Sustainability & Green Audit Report');
-      }
-
-      // Department inference from name
-      if (lower.includes('cse') || lower.includes('computer')) setUploadDept('CSE');
-      else if (lower.includes('aids') || lower.includes('ai') || lower.includes('data')) setUploadDept('AIDS');
-      else if (lower.includes('ece') || lower.includes('electronics')) setUploadDept('ECE');
-      else if (lower.includes('it') || lower.includes('information')) setUploadDept('IT');
-      else if (lower.includes('me') || lower.includes('mechanical')) setUploadDept('ME');
-
-      // Trigger AI Classification via FormData (extracts native PDF streams on server)
-      setIsClassifying(true);
-      try {
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('fileName', file.name);
-
-        const classified = await classifyDocumentApi(formData);
-        if (classified) {
-          setClassificationData(classified);
-          setUploadDept(classified.department);
-          setUploadYear(classified.academicYear);
-          setUploadCriterion(classified.criterion);
-          setUploadSubCriterion(classified.subCriterion);
-          if (classified.extractedMetadata?.courseOrTitle) {
-            setUploadTitle(`${classified.docCategory}: ${classified.extractedMetadata.courseOrTitle}`);
-          }
-          showToast(
-            'AI Auto-Classification Complete',
-            'success',
-            `Mapped to Dept: ${classified.department} • ${classified.criterion} (${classified.confidence}% confidence)`
-          );
-        }
-      } catch (err) {
-        console.error('Classification error', err);
-      } finally {
-        setIsClassifying(false);
-      }
-    }
-  };
-
-  // Quick Simulation Helper for testing all 7 Criteria
-  const handleSimulate = async (type: 'NPTEL' | 'RESEARCH' | 'GRANT' | 'SIH' | 'GREEN' | 'BOS' | 'CIE' | 'DELNET') => {
-    let sampleName = '';
-    let sampleSnippet = '';
-    if (type === 'NPTEL') {
-      sampleName = 'NPTEL_Certificate_Dr_Rajesh_Cloud_Computing_CSE.pdf';
-      sampleSnippet = 'NPTEL Online Certification Swayam course Cloud Computing Roll No NPTEL25CS88S1234567 Elite Gold Certificate awarded to Dr. Rajesh Sharma Department of Computer Science';
-    } else if (type === 'RESEARCH') {
-      sampleName = 'IEEE_Trans_Quantum_FL_Medical_Imaging.pdf';
-      sampleSnippet = 'IEEE Transactions on Medical Imaging Scopus Q1 SCI Quantum Federated Learning Dr. Arvind Kumar Dr. Priya Nair';
-    } else if (type === 'GRANT') {
-      sampleName = 'DST_SERB_Research_Grant_Sanction_2025.pdf';
-      sampleSnippet = 'DST SERB Science and Engineering Research Board Government of India Extramural Research Grant Sanction Order Rs 48.5 Lakhs Dept of CSE';
-    } else if (type === 'SIH') {
-      sampleName = 'Smart_India_Hackathon_2025_First_Prize.pdf';
-      sampleSnippet = 'Smart India Hackathon 2025 National Level Winner Trophy First Prize Student Aman Gupta Mentor Dr Rajesh Sharma';
-    } else if (type === 'GREEN') {
-      sampleName = 'Campus_Green_Audit_Environmental_Report_2025.pdf';
-      sampleSnippet = 'Institutional Green Audit and Environmental Sustainability Carbon Footprint Assessment Solar Rooftop Net-Metering Criterion 7';
-    } else if (type === 'BOS') {
-      sampleName = 'BoS_Computer_Science_Curriculum_Revision_2025.pdf';
-      sampleSnippet = 'Board of Studies (BoS) Meeting Minutes 2025 Computer Science and Engineering Curriculum Revision Choice Based Credit System CBCS NEP 2020';
-    } else if (type === 'CIE') {
-      sampleName = 'Continuous_Internal_Evaluation_CIE_Examination_Circular.pdf';
-      sampleSnippet = 'Controller of Examinations Continuous Internal Evaluation CIE Circular Mid-Term Internal Assessment Schedule Examination Reforms';
-    } else if (type === 'DELNET') {
-      sampleName = 'DELNET_IEEE_EJournals_Annual_Subscription_Invoice.pdf';
-      sampleSnippet = 'Central Library DELNET Subscription Invoice IEEE Xplore Digital Library E-Journals N-LIST Library Footfall Register Airtel 1 Gbps Leased Line';
-    }
-
-    setUploadFile(null);
-    setUploadFileName(sampleName);
-    setUploadTitle(sampleName.replace(/\.[^/.]+$/, '').replace(/_/g, ' '));
-    setIsClassifying(true);
-    try {
-      const classified = await classifyDocumentApi({ fileName: sampleName, contentSnippet: sampleSnippet });
-      if (classified) {
-        setClassificationData(classified);
-        setUploadDept(classified.department);
-        setUploadYear(classified.academicYear);
-        setUploadCriterion(classified.criterion);
-        setUploadSubCriterion(classified.subCriterion);
-        if (classified.extractedMetadata?.courseOrTitle) {
-          setUploadTitle(`${classified.docCategory}: ${classified.extractedMetadata.courseOrTitle}`);
-        }
-        showToast(
-          'AI Auto-Classification Complete',
-          'success',
-          `Mapped to Dept: ${classified.department} • ${classified.criterion} (${classified.confidence}% confidence)`
-        );
-      }
-    } finally {
-      setIsClassifying(false);
-    }
-  };
-
-  // Compute Live Target Bucket Storage Path
-  const computedBucketPath = useMemo(() => {
-    const rawName = (uploadFileName || 'document.pdf').replace(/[^a-zA-Z0-9._-]/g, '_');
-    const critSlug = uploadCriterion.replace(/\s+/g, '-');
-    const subSlug = uploadSubCriterion.split(' ')[0].replace(/[^a-zA-Z0-9.-]/g, '');
-    return `bucket://${uploadYear}/${uploadDept}/${critSlug}/${subSlug}/${rawName}`;
-  }, [uploadYear, uploadDept, uploadCriterion, uploadSubCriterion, uploadFileName]);
-
-  // Submit Upload to Backend
-  const handleUploadSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!uploadFileName.trim()) {
-      showToast('Missing File', 'error', 'Please choose or drag a file to upload.');
-      return;
-    }
-
-    setIsUploading(true);
-    try {
-      const fileSize = uploadFile
-        ? `${(uploadFile.size / (1024 * 1024)).toFixed(1)} MB`
-        : '2.4 MB';
-      const fileType = uploadFileName.split('.').pop()?.toUpperCase() || 'PDF';
-
-      if (uploadFile) {
-        const formData = new FormData();
-        formData.append('file', uploadFile);
-        formData.append('name', uploadFileName);
-        formData.append('title', uploadTitle || uploadFileName);
-        formData.append('academicYear', uploadYear);
-        formData.append('department', uploadDept);
-        formData.append('criterion', uploadCriterion);
-        formData.append('subCriterion', uploadSubCriterion);
-        formData.append('uploadedBy', 'Dr. Arvind Kumar (HOD CSE)');
-        await uploadDocument(formData);
-      } else {
-        await uploadDocument({
-          name: uploadFileName,
-          title: uploadTitle || uploadFileName,
-          academicYear: uploadYear,
-          department: uploadDept,
-          criterion: uploadCriterion,
-          subCriterion: uploadSubCriterion,
-          size: fileSize,
-          fileType,
-          uploadedBy: 'Dr. Arvind Kumar (HOD CSE)'
-        });
-      }
-
-      showToast(
-        'Document Bucket Assigned',
-        'success',
-        `File stored directly into ${uploadYear} / ${uploadDept} / ${uploadCriterion}`
-      );
-
-      // Auto-navigate to match the newly uploaded file's bucket
-      setSelectedYear(uploadYear);
-      setSelectedDept(uploadDept);
-      setSelectedCriterion(uploadCriterion);
-      setSelectedSubCriterion('ALL');
-
-      setUploadModalOpen(false);
-      setUploadFile(null);
-      setUploadFileName('');
-      setUploadTitle('');
-
-      // Refresh list immediately with the new upload coordinates
-      await loadDocuments({
-        year: uploadYear,
-        dept: uploadDept,
-        criterion: uploadCriterion,
-        subCriterion: 'ALL'
-      });
-    } catch (err) {
-      showToast('Upload Failed', 'error', 'Failed to store document in bucket.');
-    } finally {
-      setIsUploading(false);
-    }
-  };
+    if (!previewDoc) return;
+    const main = document.querySelector('main') as HTMLElement | null;
+    const prevMain = main?.style.overflow ?? '';
+    const prevBody = document.body.style.overflow;
+    if (main) main.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      if (main) main.style.overflow = prevMain;
+      document.body.style.overflow = prevBody;
+    };
+  }, [previewDoc]);
 
   // Handle Document Delete from Bucket
   const handleDeleteDoc = async (id: string, name: string) => {
@@ -548,7 +222,7 @@ function DocumentsPageContent() {
 
           {/* Upload Button */}
           <button
-            onClick={() => setUploadModalOpen(true)}
+            onClick={() => { setUploadInitial({}); setUploadModalOpen(true); }}
             className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
           >
             <Upload className="w-4 h-4" />
@@ -741,9 +415,11 @@ function DocumentsPageContent() {
           </p>
           <button
             onClick={() => {
-              if (selectedYear !== 'ALL') setUploadYear(selectedYear);
-              if (selectedDept !== 'ALL') setUploadDept(selectedDept);
-              if (selectedCriterion !== 'ALL') setUploadCriterion(selectedCriterion);
+              setUploadInitial({
+                year: selectedYear !== 'ALL' ? selectedYear : undefined,
+                dept: selectedDept !== 'ALL' ? selectedDept : undefined,
+                criterion: selectedCriterion !== 'ALL' ? selectedCriterion : undefined
+              });
               setUploadModalOpen(true);
             }}
             className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-xs inline-flex items-center gap-2 cursor-pointer shadow-xs"
@@ -926,435 +602,28 @@ function DocumentsPageContent() {
       )}
 
       {/* ========================================================================= */}
-      {/* 6. UPLOAD MODAL WITH LIVE AUTO-BUCKETING ENGINE                          */}
+      {/* 6. UPLOAD EVIDENCE (shared dialog - also opened from the dashboard)       */}
       {/* ========================================================================= */}
-      {uploadModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 my-8">
-            
-            {/* Modal Header */}
-            <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
-                  <Upload className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">
-                    Upload & Auto-Bucket Document
-                  </h3>
-                  <p className="text-[11px] text-slate-500">
-                    Evidence files are automatically partitioned into their NAAC compliance bucket.
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setUploadModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Local Engine Status Strip */}
-            <div className="mx-6 mt-3 px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-indigo-950/40 border border-blue-200/70 dark:border-indigo-800/60 flex items-center justify-between text-[11px]">
-              <div className="flex items-center gap-2 text-indigo-800 dark:text-indigo-300 font-semibold">
-                <span className="flex h-2 w-2 relative">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
-                <span>AI Pipeline: <strong>Ollama (llama3.1)</strong> + <strong>Tesseract.js OCR</strong></span>
-              </div>
-              <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold bg-white dark:bg-slate-900 px-2 py-0.5 rounded-full border border-emerald-300 dark:border-emerald-800">
-                100% On-Device & Private
-              </span>
-            </div>
-
-            {/* Modal Form */}
-            <form onSubmit={handleUploadSubmit} className="p-6 space-y-4 text-xs">
-              
-              {/* File Dropzone */}
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-blue-400/80 dark:border-blue-600/60 bg-blue-50/40 dark:bg-blue-950/20 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-xl p-5 text-center cursor-pointer transition-all group"
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  onChange={handleFileChange}
-                  className="hidden"
-                  accept=".pdf,.doc,.docx,.xlsx,.xls,.zip,.png,.jpg,.jpeg,.webp,.tiff,.bmp"
-                />
-                <Upload className="w-8 h-8 text-blue-600 dark:text-blue-400 mx-auto mb-2 group-hover:scale-110 transition-transform" />
-                {uploadFile ? (
-                  <div>
-                    <div className="font-bold text-slate-900 dark:text-slate-100 text-xs">
-                      {uploadFile.name}
-                    </div>
-                    <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5">
-                      ✓ Ready for bucketing ({(uploadFile.size / (1024 * 1024)).toFixed(2)} MB)
-                    </div>
-                  </div>
-                ) : (
-                  <div>
-                    <div className="font-bold text-slate-900 dark:text-slate-100 text-xs">
-                      Drag & Drop files here, or <span className="text-blue-600 dark:text-blue-400 underline">browse files</span>
-                    </div>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
-                      Supports PDF, Word (.docx), Excel (.xlsx), ZIP, and Image proofs up to 50MB.
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* Quick Test Samples */}
-              <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200/70 dark:border-slate-700/60 space-y-1.5">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                  <Wand2 className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                  Try Sample Certificate / Document (Auto-Classifies):
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleSimulate('NPTEL')}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-bold border border-blue-200 dark:border-blue-900/60 text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    🎓 Faculty NPTEL Certificate
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSimulate('RESEARCH')}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-200 dark:border-emerald-900/60 text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    📄 IEEE Research Paper
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSimulate('GRANT')}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-bold border border-amber-200 dark:border-amber-900/60 text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    💰 DST-SERB Grant Order
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSimulate('SIH')}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/40 text-purple-700 dark:text-purple-300 font-bold border border-purple-200 dark:border-purple-900/60 text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    🏆 SIH Hackathon Award
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSimulate('BOS')}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-orange-50 dark:hover:bg-orange-950/40 text-orange-700 dark:text-orange-300 font-bold border border-orange-200 dark:border-orange-900/60 text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    📚 BoS Curriculum (C1)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSimulate('CIE')}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200 dark:border-indigo-900/60 text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    📝 CIE Exam Circular (C2)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSimulate('DELNET')}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-cyan-50 dark:hover:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300 font-bold border border-cyan-200 dark:border-cyan-900/60 text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    🌐 DELNET / 1Gbps IT (C4)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSimulate('GREEN')}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/40 text-teal-700 dark:text-teal-300 font-bold border border-teal-200 dark:border-teal-900/60 text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    🌱 Green Campus Audit (C7)
-                  </button>
-                </div>
-              </div>
-
-              {/* Scanning State Indicator */}
-              {isClassifying && (
-                <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 p-3 rounded-xl flex items-center gap-2.5 text-blue-700 dark:text-blue-300 animate-pulse">
-                  <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin shrink-0" />
-                  <span className="font-semibold text-xs">
-                    Scanning certificate with Universal NAAC 7-Criteria Classifier & extracting metadata...
-                  </span>
-                </div>
-              )}
-
-              {/* AI Classification Insights Card */}
-              {classificationData && !isClassifying && (
-                <div className="bg-gradient-to-r from-blue-50 via-indigo-50/60 to-purple-50 dark:from-slate-800/90 dark:via-blue-950/40 dark:to-purple-950/40 border border-blue-200 dark:border-blue-800/70 p-4 rounded-xl space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                      <span className="font-extrabold text-xs text-slate-900 dark:text-slate-100">
-                        NAAC Criterion & Regulatory Mapping
-                      </span>
-                    </div>
-                    <span className="px-2.5 py-0.5 bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 font-extrabold text-[10px] rounded-full border border-emerald-300 dark:border-emerald-700 flex items-center gap-1">
-                      <Check className="w-3 h-3" /> {classificationData.confidence}% Confidence
-                    </span>
-                  </div>
-
-                  {classificationData.keyIndicator && (
-                    <div className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-100/60 dark:bg-indigo-950/50 px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-800 flex items-center gap-1.5">
-                      <Layers className="w-3.5 h-3.5" />
-                      <span>{classificationData.keyIndicator}</span>
-                    </div>
-                  )}
-
-                  <div className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-                    {classificationData.explanation}
-                  </div>
-
-                  {classificationData.extractedMetadata?.candidateName && (
-                    <div className="text-[11px] text-blue-800 dark:text-blue-300 font-semibold flex items-center gap-1.5">
-                      <span>👤 Recipient / Author:</span>
-                      <strong className="underline decoration-blue-400">{classificationData.extractedMetadata.candidateName}</strong>
-                    </div>
-                  )}
-
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    <span className="px-2 py-0.5 bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 rounded text-[10px] font-bold border border-blue-200 dark:border-slate-700">
-                      Dept: {classificationData.department}
-                    </span>
-                    <span className="px-2 py-0.5 bg-white dark:bg-slate-800 text-purple-700 dark:text-purple-300 rounded text-[10px] font-bold border border-purple-200 dark:border-slate-700">
-                      {classificationData.criterion}
-                    </span>
-                    <span className="px-2 py-0.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded text-[10px] font-bold border border-slate-200 dark:border-slate-700">
-                      AY {classificationData.academicYear}
-                    </span>
-                    {classificationData.detectedKeywords.map((kw, i) => (
-                      <span key={i} className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded text-[10px] font-semibold">
-                        {kw}
-                      </span>
-                    ))}
-                  </div>
-
-                  {/* NAAC Mandatory Evidence Checklist Audit */}
-                  {classificationData.evidenceAudit && classificationData.evidenceAudit.length > 0 && (
-                    <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-1.5">
-                      <div className="flex items-center justify-between text-[11px] font-extrabold text-slate-800 dark:text-slate-200">
-                        <span className="flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" /> NAAC Evidence Audit Checklist
-                        </span>
-                        <span className="text-[10px] font-semibold text-slate-500">
-                          {classificationData.evidenceAudit.filter(e => e.present).length}/{classificationData.evidenceAudit.length} Verified
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                        {classificationData.evidenceAudit.map((audit, i) => (
-                          <div
-                            key={i}
-                            className={`p-1.5 rounded-lg border text-[10px] flex items-start gap-1.5 ${
-                              audit.present
-                                ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300'
-                                : 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300'
-                            }`}
-                          >
-                            <span className="mt-0.5 shrink-0">
-                              {audit.present ? '✅' : '⚠️'}
-                            </span>
-                            <div className="leading-tight">
-                              <span className="font-bold">{audit.item}</span>
-                              <div className="text-[9px] opacity-80 mt-0.5">{audit.details}</div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* NAAC Manual Required Evidence Reference */}
-                  {classificationData.requiredEvidence && classificationData.requiredEvidence.length > 0 && (
-                    <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
-                      <details className="text-[10px] text-slate-600 dark:text-slate-400 cursor-pointer">
-                        <summary className="font-bold text-slate-700 dark:text-slate-300 hover:text-blue-600">
-                          📋 View NAAC Autonomous Manual Required Evidence List ({classificationData.requiredEvidence.length} items)
-                        </summary>
-                        <ul className="list-disc pl-4 mt-1.5 space-y-1">
-                          {classificationData.requiredEvidence.map((ev, i) => (
-                            <li key={i}>{ev}</li>
-                          ))}
-                        </ul>
-                      </details>
-                    </div>
-                  )}
-
-                  {classificationData.alternativeCriteria && classificationData.alternativeCriteria.length > 0 && (
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center gap-1.5">
-                      <span className="font-semibold">Alternative Matches:</span>
-                      {classificationData.alternativeCriteria.map((alt, i) => (
-                        <span key={i} className="bg-slate-200/70 dark:bg-slate-700 px-1.5 py-0.5 rounded text-[9px] font-medium">
-                          {alt.criterion} (Score {alt.score})
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Title Input */}
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700 dark:text-slate-300 block">
-                  Document Title / Display Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Scopus Q1 Journal Paper on Quantum Machine Learning"
-                  value={uploadTitle}
-                  onChange={(e) => setUploadTitle(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
-                />
-              </div>
-
-              {/* Multi-Dimensional Bucket Selection */}
-              <div className="grid grid-cols-2 gap-3">
-                {/* Year Bucket */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <label className="font-bold text-slate-700 dark:text-slate-300 block">
-                      1. Academic Year Bucket *
-                    </label>
-                    {classificationData && (
-                      <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded">
-                        ✓ Auto-detected
-                      </span>
-                    )}
-                  </div>
-                  <select
-                    value={uploadYear}
-                    onChange={(e) => setUploadYear(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 font-semibold"
-                  >
-                    {ACADEMIC_YEARS.map(yr => (
-                      <option key={yr} value={yr}>{yr}</option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Department Bucket */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <label className="font-bold text-slate-700 dark:text-slate-300 block">
-                      2. Department Bucket *
-                    </label>
-                    {classificationData && (
-                      <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded">
-                        ✓ Auto-detected
-                      </span>
-                    )}
-                  </div>
-                  <select
-                    value={uploadDept}
-                    onChange={(e) => setUploadDept(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 font-semibold"
-                  >
-                    {DEPARTMENTS.filter(d => d.code !== 'ALL').map(d => (
-                      <option key={d.code} value={d.code}>{d.code} — {d.name}</option>
-                    ))}
-                    <option value="ALL">ALL — Institutional General</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Criterion Bucket */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="font-bold text-slate-700 dark:text-slate-300 block">
-                    3. NAAC Criterion Bucket (1–7) *
-                  </label>
-                  {classificationData && (
-                    <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded">
-                      ✓ Auto-detected
-                    </span>
-                  )}
-                </div>
-                <select
-                  value={uploadCriterion}
-                  onChange={(e) => setUploadCriterion(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 font-bold text-blue-600 dark:text-blue-400"
-                >
-                  {criteriaMeta.map(c => (
-                    <option key={c.id} value={c.id}>
-                      {c.id}: {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Sub-Criterion Tag */}
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700 dark:text-slate-300 block">
-                  4. Sub-Criterion / Metric Code *
-                </label>
-                <select
-                  value={uploadSubCriterion}
-                  onChange={(e) => setUploadSubCriterion(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
-                >
-                  {currentCriterionMeta.subCriteria.map(sub => (
-                    <option key={sub} value={sub}>{sub}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* LIVE AUTO-BUCKETING COMPUTATION PREVIEW */}
-              <div className="bg-slate-900 text-white rounded-xl p-4 space-y-1.5 border border-slate-800 shadow-inner">
-                <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  <span className="flex items-center gap-1 text-emerald-400">
-                    <Check className="w-3.5 h-3.5" />
-                    Auto-Bucketing Computed Route
-                  </span>
-                  <span>Direct Commit</span>
-                </div>
-                <div className="font-mono text-[11px] text-blue-300 break-all">
-                  {computedBucketPath}
-                </div>
-                <div className="text-[10px] text-slate-400">
-                  Target Hierarchy: <strong>AY {uploadYear}</strong> ➔ <strong>Dept of {uploadDept}</strong> ➔ <strong>{uploadCriterion}</strong>
-                </div>
-              </div>
-
-              {/* Submit Buttons */}
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setUploadModalOpen(false)}
-                  className="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-lg font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isUploading}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50"
-                >
-                  {isUploading ? (
-                    <>
-                      <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Saving to Bucket...
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-3.5 h-3.5" />
-                      Store in Bucket
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <UploadEvidenceModal
+        open={uploadModalOpen}
+        onClose={() => setUploadModalOpen(false)}
+        initial={uploadInitial}
+        criteriaMeta={criteriaMeta}
+        onStored={({ year, dept, criterion }) => {
+          // jump to the bucket the new file landed in
+          setSelectedYear(year);
+          setSelectedDept(dept);
+          setSelectedCriterion(criterion);
+          setSelectedSubCriterion('ALL');
+          loadDocuments({ year, dept, criterion, subCriterion: 'ALL' });
+        }}
+      />
 
       {/* ========================================================================= */}
       {/* 7. DOCUMENT INSPECTION / PREVIEW MODAL                                   */}
       {/* ========================================================================= */}
-      {previewDoc && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
+      {previewDoc && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[100] bg-slate-900/60 dark:bg-slate-950/80 flex items-center justify-center p-4 overflow-y-auto overscroll-contain">
           <div className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 p-6 space-y-5 text-xs">
             
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
@@ -1409,6 +678,13 @@ function DocumentsPageContent() {
                   </div>
                 </div>
 
+                {previewDoc.author && (
+                  <div>
+                    <span className="text-slate-400 block text-[10px]">Recipient / Author</span>
+                    <div className="font-semibold text-slate-800 dark:text-slate-200 text-xs">{previewDoc.author}</div>
+                  </div>
+                )}
+
                 <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 font-mono text-[10px] text-slate-500 dark:text-slate-400 break-all">
                   Canonical Key: {previewDoc.bucketPath}
                 </div>
@@ -1451,7 +727,8 @@ function DocumentsPageContent() {
             </div>
 
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
     </div>

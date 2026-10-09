@@ -1,0 +1,238 @@
+[
+  {
+    "name": "ML_Bootcamp_4.0_Report.pdf",
+    "source": "PPT slide 12",
+    "expected": "5.1.3",
+    "text": "ML Bootcamp 4.0 organised by the student chapter. A two day bootcamp where students built machine learning models in a hands-on ML workshop to improve computing skills and awareness of trends in technology. Attendance sheet and resource person profile attached.",
+    "audience": "student"
+  },
+  {
+    "name": "IPR_Patent_Workshop_Report.pdf",
+    "source": "PPT slide 12",
+    "expected": "3.2.2",
+    "text": "Workshop report on research methodology, IPR awareness and patent filing for faculty and students. Resource person from the patent attorney firm explained prior art search and the filing process.",
+    "audience": "institution"
+  },
+  {
+    "name": "HackXPrep_SIH_Ideation.pdf",
+    "source": "PPT slide 12",
+    "expected": "3.2.1",
+    "text": "HackXPrep ideation session for Smart India Hackathon aspirants organised with the Institution Innovation Council. Mentors from the incubation cell guided teams on problem statements and innovation.",
+    "audience": "student"
+  },
+  {
+    "name": "Blood_Donation_Camp_Report.pdf",
+    "source": "PPT slide 12",
+    "expected": "3.6.1",
+    "text": "Blood Donation Camp organised by the NSS unit in collaboration with a local blood bank. 120 students and staff donated blood. Community outreach and social responsibility activity.",
+    "audience": "student"
+  },
+  {
+    "name": "Women_in_Tech_Summit.pdf",
+    "source": "PPT slide 12",
+    "expected": "7.1.1",
+    "text": "Women in Tech Summit. Sessions on gender equity, women safety on campus and sensitization of students. Panel of women leaders from industry. Organised by the Women Development Cell.",
+    "audience": "institution"
+  },
+  {
+    "name": "SIH_Winner_Certificate.pdf",
+    "source": "PPT slide 12",
+    "expected": "5.3.1",
+    "text": "Certificate of Merit. SIH Winner. The team secured 1st prize at Smart India Hackathon grand finale in the software edition.",
+    "audience": "student"
+  },
+  {
+    "name": "Science of well being.pdf",
+    "source": "user upload",
+    "expected": "6.3.1",
+    "text": "Jul 11, 2025 Ruchika Patil has successfully completed The Science of Well-Being an online non-credit course authorized by Yale University and offered through Coursera. Laurie Santos Professor Psychology. Verify at coursera.org/verify. This certificate does not confer Yale University grade, credit or student status.",
+    "audience": "faculty"
+  },
+  {
+    "name": "Creative Thinking.pdf",
+    "source": "user upload",
+    "expected": "6.3.1",
+    "text": "Jul 10, 2025 Ruchika Patil has successfully completed Creative Thinking: Techniques and Tools for Success an online non-credit course authorized by Imperial College London and offered through Coursera. Peter Childs Head of the Dyson School of Design Engineering.",
+    "audience": "faculty"
+  },
+  {
+    "name": "Coursera - Research Methods.pdf",
+    "source": "user upload",
+    "expected": "6.3.1",
+    "text": "Jul 9, 2025 Ruchika Patil has successfully completed Understanding Research Methods an online non-credit course authorized by University of London and SOAS University of London and offered through Coursera.",
+    "audience": "faculty"
+  },
+  {
+    "name": "STTP Raisoni.jpg",
+    "source": "user upload",
+    "expected": "6.3.1",
+    "text": "One Week Short Term Training Program (STTP) on RECENT TRENDS IN CYBER SECURITY AND CLOUD COMPUTING Certificate This is to certify that Ruchika Patil Ingle has attended One Week Online Short-Term Training Program organized by Center of Excellence in Information Security, Department of Information Technology, G H Raisoni College of Engineering Nagpur on 5th to 10th February 2024. Convener Dean R&D Director",
+    "audience": "faculty"
+  },
+  {
+    "name": "NIT Warangal FDP.webp",
+    "source": "user upload",
+    "expected": "6.3.1",
+    "text": "ELECTRONICS & ICT ACADEMY NATIONAL INSTITUTE OF TECHNOLOGY WARANGAL Participation Certificate This is to certify that Ruchika Patil, Assistant Professor from SPIT, Mumbai has participated in a 8 days Online Development Programme (FDP) on MACHINE LEARNING APPLICATIONS sponsored by Ministry of Electronics and Information Technology during 8th - 15th July, 2023.",
+    "audience": "faculty"
+  },
+  {
+    "name": "DRUGDEADDICTION_23-07-2026.pdf",
+    "source": "user upload",
+    "expected": "3.6.1",
+    "text": "Activity Report Name of Activity: Drug De-Addiction (Nasha Mukti) Awareness Lecture Date: 23rd July 2026 Objective: To create awareness among students about drug addiction, its harmful effects and prevention. Organized by DJS NSS. Students participated NSS Volunteers. No. of students participated 90. The lecture was conducted by an expert from BMC. Beneficiary Group NSS Volunteers and participating students.",
+    "audience": "student"
+  },
+  {
+    "name": "Road_safety_campaign.pdf",
+    "source": "semantic probe (no keywords)",
+    "expected": "3.6.1",
+    "text": "Report of the road safety campaign. Students walked through the surrounding neighbourhood, spoke to residents about traffic rules and helmets, and distributed pamphlets. The activity created social awareness in the locality.",
+    "audience": "student"
+  },
+  {
+    "name": "ICT_pedagogy_workshop.pdf",
+    "source": "semantic probe",
+    "expected": "6.3.1",
+    "text": "Teachers of the department took part in a five day workshop on effective use of ICT tools in classroom teaching, arranged by the AICTE training and learning academy. Certificates were issued to all participants.",
+    "audience": "faculty"
+  },
+  {
+    "name": "Industrial_visit_TataMotors.pdf",
+    "source": "semantic probe",
+    "expected": "1.3.2",
+    "text": "Industrial visit report. Third year students visited the Tata Motors plant at Pune to observe the assembly line and quality control. Experiential learning report and student feedback attached.",
+    "audience": "student"
+  },
+  {
+    "name": "Placement_offer_letter.pdf",
+    "source": "synthetic",
+    "expected": "5.2.1",
+    "text": "Offer of employment. We are pleased to offer you the position of Software Engineer at Infosys with a CTC package of 6.5 LPA. Campus selection drive appointment letter.",
+    "audience": "student"
+  },
+  {
+    "name": "DELNET_invoice.pdf",
+    "source": "synthetic",
+    "expected": "4.2.2",
+    "text": "Tax invoice. Annual subscription for DELNET and IEEE Xplore e-journals for the central library. Library automation Koha ILMS maintenance charges.",
+    "audience": "institution"
+  },
+  {
+    "name": "BoS_minutes.pdf",
+    "source": "synthetic",
+    "expected": "1.1.1",
+    "text": "Minutes of the Board of Studies meeting. Syllabus revision for the third year, CBCS credit structure, course outcomes and program outcomes mapping approved by the Academic Council.",
+    "audience": "institution"
+  },
+  {
+    "name": "CIE_circular.pdf",
+    "source": "synthetic",
+    "expected": "2.5.1",
+    "text": "Circular from the Controller of Examinations. Schedule of continuous internal evaluation and mid-term examination. Students may apply for revaluation. Exam grievance committee details.",
+    "audience": "institution"
+  },
+  {
+    "name": "Patent_grant.pdf",
+    "source": "synthetic",
+    "expected": "3.4.1",
+    "text": "Indian Patent Office. Patent granted. Patent application no. 202121045678 titled Edge based irrigation controller published in the patent journal.",
+    "audience": "faculty"
+  },
+  {
+    "name": "IEEE_paper.pdf",
+    "source": "synthetic",
+    "expected": "3.3.1",
+    "text": "IEEE Transactions on Neural Networks. Federated learning for medical images. Indexed in Scopus and Web of Science, ISSN 2162-237X, impact factor 10.4. doi: 10.1109/TNNLS.2025.1234",
+    "audience": "faculty"
+  },
+  {
+    "name": "Green_audit.pdf",
+    "source": "synthetic",
+    "expected": "7.1.2",
+    "text": "Green audit report of the campus. Energy audit, LED lighting retrofit and solar rooftop net-metering installation reduced electricity consumption.",
+    "audience": "institution"
+  },
+  {
+    "name": "IQAC_minutes.pdf",
+    "source": "synthetic",
+    "expected": "6.5.1",
+    "text": "Minutes of the IQAC meeting. Discussion on AQAR submission, NIRF data and ISO audit. Action taken report on quality initiatives.",
+    "audience": "institution"
+  },
+  {
+    "name": "MoU_industry.pdf",
+    "source": "synthetic",
+    "expected": "3.7.1",
+    "text": "Memorandum of understanding between the college and Siemens for industry partnership. Collaboration agreement covering internships, guest lectures and joint projects.",
+    "audience": "institution"
+  },
+  {
+    "name": "Scholarship_list.pdf",
+    "source": "synthetic",
+    "expected": "5.1.1",
+    "text": "National Scholarship Portal sanction list. Post-matric scholarship beneficiaries and fee reimbursement for SC/ST students.",
+    "audience": "student"
+  },
+  {
+    "name": "Alumni_meet.pdf",
+    "source": "synthetic",
+    "expected": "5.4.1",
+    "text": "Minutes of the annual alumni meet. Registered alumni association contribution receipts and a distinguished alumni award.",
+    "audience": "institution"
+  },
+  {
+    "name": "Research_grant_order.pdf",
+    "source": "synthetic",
+    "expected": "3.1.1",
+    "text": "Government of India DST SERB financial sanction order for extramural research project grant of Rs 24 lakhs to the principal investigator.",
+    "audience": "faculty"
+  },
+  {
+    "name": "Student_Coursera_Python.pdf",
+    "source": "faculty-vs-student",
+    "expected": "5.1.3",
+    "audience": "student",
+    "text": "Mar 3, 2026 Aarav Shah (Roll No 24CS101, B.Tech Computer Engineering) has successfully completed Python for Everybody an online non-credit course authorized by University of Michigan and offered through Coursera."
+  },
+  {
+    "name": "Student_NPTEL_DataStructures.pdf",
+    "source": "faculty-vs-student",
+    "expected": "5.1.3",
+    "audience": "student",
+    "text": "NPTEL Online Certification. This is to certify that Riya Mehta, SAP ID 60004230098, student of B.Tech IT, has successfully completed the course Programming Data Structures and Algorithms with a score of 72 percent. Roll No NPTEL25CS44S100123."
+  },
+  {
+    "name": "Faculty_NPTEL_CloudComputing.pdf",
+    "source": "faculty-vs-student",
+    "expected": "6.3.1",
+    "audience": "faculty",
+    "text": "NPTEL Online Certification. This is to certify that Dr. Meera Iyer, Assistant Professor, Department of Computer Engineering, has successfully completed the course Cloud Computing with elite grade. Roll No NPTEL25CS12S100456."
+  },
+  {
+    "name": "Faculty_Coursera_ML.pdf",
+    "source": "faculty-vs-student",
+    "expected": "6.3.1",
+    "audience": "faculty",
+    "text": "Jan 14, 2026 Prof. Anita Rao, Assistant Professor, has successfully completed Machine Learning an online non-credit course authorized by Stanford University and offered through Coursera."
+  },
+  {
+    "name": "Student_Hackathon_Certificate.pdf",
+    "source": "faculty-vs-student",
+    "expected": "5.3.1",
+    "audience": "student",
+    "text": "Certificate of Participation and Merit. Team CodeCrafters, students of the Information Technology department (Roll No 24IT07), secured second place at the inter-college hackathon."
+  },
+  {
+    "name": "Coursera_no_role.pdf",
+    "source": "faculty-vs-student (ambiguous: should be flagged)",
+    "expected": "REVIEW",
+    "text": "Feb 2, 2026 Priya Nair has successfully completed Introduction to Data Science an online non-credit course offered through Coursera."
+  },
+  {
+    "name": "Canteen_menu.pdf",
+    "source": "unrelated (should be flagged)",
+    "expected": "REVIEW",
+    "text": "Canteen menu for next week. Monday poha and tea, Tuesday idli sambar, Wednesday sandwich. Lunch thali available at noon."
+  }
+]

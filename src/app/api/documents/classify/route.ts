@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
-import { classifyDocument, ClassificationResult, auditEvidence, METRIC_METADATA_MAP } from '@/lib/documentClassifier';
+import { classifyDocument, ClassificationResult, auditEvidence, METRIC_METADATA_MAP, Audience } from '@/lib/documentClassifier';
 import { extractTextFromPdfBuffer } from '@/lib/pdfTextExtractor';
 import { extractTextFromImage } from '@/lib/ocrExtractor';
 import { classifyDocumentWithOllama, isOllamaAvailable } from '@/lib/ollamaClient';
 import { getActiveFramework } from '@/lib/naacFrameworkService';
+import { scoreDocumentSemantically } from '@/lib/semanticClassifier';
 
 const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp', '.tiff', '.bmp'];
 
@@ -13,11 +14,15 @@ export async function POST(request: Request) {
     let fileName = 'document.pdf';
     let contentSnippet = '';
     let ocrUsed = false;
+    let audience: Audience | null = null;
+    const parseAudience = (v: unknown): Audience | null =>
+      v === 'faculty' || v === 'student' || v === 'institution' ? v : null;
 
     if (contentType.includes('multipart/form-data')) {
       const formData = await request.formData();
       const file = formData.get('file') as File | null;
       const explicitName = formData.get('fileName') as string | null;
+      audience = parseAudience(formData.get('audience'));
 
       if (file) {
         fileName = explicitName || file.name || 'document.pdf';
@@ -30,10 +35,10 @@ export async function POST(request: Request) {
         const isImage = IMAGE_EXTENSIONS.some(ext => lowerName.endsWith(ext)) || file.type.startsWith('image/');
         if (isImage) {
           // Reuses persistent warm Tesseract worker (<800ms) with 3.5s timeout safety
-          contentSnippet = await extractTextFromImage(buffer, 3500);
+          contentSnippet = await extractTextFromImage(buffer, 8000);
           ocrUsed = true;
         } else if (lowerName.endsWith('.pdf') || file.type.includes('pdf')) {
-          contentSnippet = extractTextFromPdfBuffer(buffer);
+          contentSnippet = await extractTextFromPdfBuffer(buffer);
         } else {
           contentSnippet = buffer.toString('utf-8');
         }
@@ -42,6 +47,7 @@ export async function POST(request: Request) {
       const body = await request.json();
       fileName = body.fileName || body.name || 'document.pdf';
       contentSnippet = body.contentSnippet || body.text || '';
+      audience = parseAudience(body.audience);
     }
 
     const activeFramework = await getActiveFramework();
@@ -49,12 +55,16 @@ export async function POST(request: Request) {
       ? `NAAC Cloud Taxonomy (${activeFramework.version})` 
       : 'NAAC QIF Taxonomy (Autonomous Manual Dec 2022)';
 
+    // Semantic evidence (offline embeddings, ~30 ms) fused with the weighted-entity keyword score
+    const semantic = await scoreDocumentSemantically(fileName, contentSnippet, activeFramework.taxonomy);
+    if (semantic) engine += ' + Embeddings (MiniLM-L6)';
+
     // Run regulatory taxonomy classification with evidence audit
-    const ruleClassification = classifyDocument(fileName, contentSnippet, activeFramework.taxonomy);
+    const ruleClassification = classifyDocument(fileName, contentSnippet, activeFramework.taxonomy, semantic, audience);
     let classification: ClassificationResult = ruleClassification;
 
-    // Tier 3: Only if confidence < 90% (sparse / ambiguous text), check Ollama with quick probe
-    if (ruleClassification.confidence < 90 && (contentSnippet.length > 20 || fileName.length > 5)) {
+    // Tier 3: only when the keyword + embedding engines could not settle it (needs review), ask Ollama if it is running
+    if (ruleClassification.needsReview && (contentSnippet.length > 20 || fileName.length > 5)) {
       const ollamaActive = await isOllamaAvailable(400);
       if (ollamaActive) {
         try {
@@ -100,6 +110,11 @@ export async function POST(request: Request) {
         }
       }
     }
+
+    // keep the audience info and the analysed text on whichever engine produced the final answer
+    classification.audience = ruleClassification.audience;
+    classification.audienceGuess = ruleClassification.audienceGuess;
+    classification.analysedText = contentSnippet.slice(0, 8000);
 
     if (ocrUsed && !classification.detectedKeywords.includes('Tesseract.js OCR')) {
       classification.detectedKeywords.unshift('Tesseract.js OCR');

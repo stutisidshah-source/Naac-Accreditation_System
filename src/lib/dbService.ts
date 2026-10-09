@@ -21,6 +21,8 @@ export interface BucketDocument {
   uploadedBy: string;
   status: 'Verified' | 'Pending Audit' | 'Needs Review';
   fileUrl?: string;
+  /** person the certificate / report is about (recipient or author), confirmed by the uploader */
+  author?: string;
 }
 
 const INITIAL_DOCUMENTS: BucketDocument[] = [
@@ -192,7 +194,8 @@ export async function getDocumentsDb(): Promise<BucketDocument[]> {
           uploadedAt: d.uploaded_at ? new Date(d.uploaded_at).toISOString().split('T')[0] : '2026-08-01',
           uploadedBy: d.uploaded_by || 'IQAC Admin',
           status: d.status || 'Verified',
-          fileUrl: d.metadata?.fileUrl || d.file_url || `/uploads/${d.bucket_path}`
+          fileUrl: d.metadata?.fileUrl || d.file_url || `/uploads/${d.bucket_path}`,
+          author: d.metadata?.author
         }));
       }
     } catch (err) {
@@ -227,7 +230,7 @@ export async function insertDocumentDb(doc: BucketDocument): Promise<BucketDocum
         uploaded_at: new Date().toISOString(),
         uploaded_by: doc.uploadedBy,
         status: doc.status,
-        metadata: { fileUrl: doc.fileUrl }
+        metadata: { fileUrl: doc.fileUrl, author: doc.author }
       });
       if (error) {
         console.warn('Supabase insert warning:', error);

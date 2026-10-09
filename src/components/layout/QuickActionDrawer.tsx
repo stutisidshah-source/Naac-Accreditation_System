@@ -2,10 +2,13 @@
 
 import React from 'react';
 import { X, UploadCloud, CheckCircle2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useLayoutState } from '@/components/layout/LayoutContext';
+import UploadEvidenceModal from '@/components/documents/UploadEvidenceModal';
 
 export default function QuickActionDrawer() {
   const { quickActionOpen, activeQuickAction, closeQuickAction } = useLayoutState();
+  const router = useRouter();
 
   const actions = [
     { id: 'event', label: 'Add Event / Workshop' },
@@ -21,6 +24,27 @@ export default function QuickActionDrawer() {
   const handleClose = () => {
     closeQuickAction();
   };
+
+  // "Upload Evidence Document" opens the real upload dialog (same AI mapping + cross-checks as the
+  // Document Repository) instead of the placeholder form below, then jumps to where the file was stored.
+  if (activeQuickAction === 'document') {
+    return (
+      <UploadEvidenceModal
+        variant="drawer"
+        open={quickActionOpen}
+        onClose={closeQuickAction}
+        onStored={({ year, dept, criterion, subCriterion }) => {
+          const params = new URLSearchParams({
+            year,
+            dept,
+            criterion,
+            subCriterion: subCriterion.split(' ')[0]
+          });
+          router.push('/documents?' + params.toString());
+        }}
+      />
+    );
+  }
 
   return (
     <>

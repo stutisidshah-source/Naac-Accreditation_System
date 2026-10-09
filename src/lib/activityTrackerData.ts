@@ -20,7 +20,7 @@ export interface ActivityRecord {
   categoryLabel: string;
   title: string;
   department: 'CSE' | 'AIDS' | 'IT' | 'ECE' | 'EEE' | 'ME' | 'CE' | 'ALL';
-  academicYear: '2025-26' | '2024-25' | '2023-24' | '2022-23';
+  academicYear: '2026-27' | '2025-26' | '2024-25' | '2023-24' | '2022-23';
   month: 'January' | 'February' | 'March' | 'April' | 'May' | 'June' | 'July' | 'August' | 'September' | 'October' | 'November' | 'December';
   date: string;
   personOrEntity: string;
@@ -94,7 +94,7 @@ export const ACTIVITY_RECORDS: ActivityRecord[] = [
     categoryLabel: 'Paper Published in National / International Journals / Book Chapters / Articles',
     title: 'Quantum Federated Learning for Decentralized Medical Imaging',
     department: 'CSE',
-    academicYear: '2025-26',
+    academicYear: '2026-27',
     month: 'August',
     date: '2026-08-15',
     personOrEntity: 'Dr. Rajesh Sharma, Dr. Arvind Kumar',
@@ -113,7 +113,7 @@ export const ACTIVITY_RECORDS: ActivityRecord[] = [
     categoryLabel: 'Paper Published in National / International Journals / Book Chapters / Articles',
     title: 'Deep Residual Networks for Autonomous Drone Navigation in GPS-Denied Environments',
     department: 'AIDS',
-    academicYear: '2025-26',
+    academicYear: '2026-27',
     month: 'July',
     date: '2026-07-28',
     personOrEntity: 'Dr. Priya Nair, Prof. Nikhil Sen',
@@ -151,7 +151,7 @@ export const ACTIVITY_RECORDS: ActivityRecord[] = [
     categoryLabel: 'Paper Published in National / International Journals / Book Chapters / Articles',
     title: 'Blockchain Architecture for Secure Distributed Ledger in Healthcare Ecosystems',
     department: 'IT',
-    academicYear: '2025-26',
+    academicYear: '2026-27',
     month: 'September',
     date: '2026-09-05',
     personOrEntity: 'Dr. Sunita Rao, Dr. V. K. Murthy',
@@ -231,7 +231,7 @@ export const ACTIVITY_RECORDS: ActivityRecord[] = [
     categoryLabel: 'Seminars / Workshops / Conference / FDP / STTP / Expert Talk Organized in the Department',
     title: 'Hands-on Generative AI & Cloud Native Architecture (5-Day FDP)',
     department: 'CSE',
-    academicYear: '2025-26',
+    academicYear: '2026-27',
     month: 'July',
     date: '2026-07-20',
     personOrEntity: 'Coordinator: Prof. Nikhil Sen | Guest: AWS Architect Vikram Shah',
@@ -406,7 +406,7 @@ export const ACTIVITY_RECORDS: ActivityRecord[] = [
     categoryLabel: 'Faculty Achievements',
     title: 'Extramural Research Grant Awarded by DST-SERB (₹48.5 Lakhs)',
     department: 'CSE',
-    academicYear: '2025-26',
+    academicYear: '2026-27',
     month: 'July',
     date: '2026-07-22',
     personOrEntity: 'Principal Investigator: Dr. Arvind Kumar',
@@ -446,7 +446,7 @@ export const ACTIVITY_RECORDS: ActivityRecord[] = [
     categoryLabel: 'Student Achievements',
     title: 'Tier-1 Campus Placement Offers at Microsoft & J.P. Morgan (₹44 LPA Package)',
     department: 'AIDS',
-    academicYear: '2025-26',
+    academicYear: '2026-27',
     month: 'August',
     date: '2026-08-02',
     personOrEntity: '18 Students Selected (Batch 2026)',
@@ -504,7 +504,7 @@ export const MONTHS_LIST = [
   'July', 'August', 'September', 'October', 'November', 'December'
 ] as const;
 
-export const YEARS_LIST = ['2025-26', '2024-25', '2023-24', '2022-23'] as const;
+export const YEARS_LIST = ['2026-27', '2025-26', '2024-25', '2023-24', '2022-23'] as const;
 
 export const DEPARTMENTS_LIST = [
   { code: 'ALL', name: 'All Departments' },

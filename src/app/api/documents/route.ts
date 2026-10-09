@@ -7,6 +7,7 @@ import {
   BucketDocument
 } from '@/lib/dbService';
 import { uploadFileToBucket, deleteFileFromBucket } from '@/lib/storageService';
+import { getActiveFramework } from '@/lib/naacFrameworkService';
 
 export type { BucketDocument };
 
@@ -100,6 +101,10 @@ const CRITERIA_METADATA: CriterionMeta[] = [
   }
 ];
 
+const metricCodeOf = (s: string) => (s || '').trim().split(/\s+/)[0];
+/** lower-case and treat _ - . as spaces so "Microsoft Campus Placement" finds Microsoft_Campus_Placement_Offer.pdf */
+const normalizeForSearch = (s: string) => (s || '').toLowerCase().replace(/[_\-.]+/g, ' ').replace(/\s+/g, ' ').trim();
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const year = searchParams.get('year');
@@ -110,6 +115,15 @@ export async function GET(request: Request) {
 
   const allDocuments = await getDocumentsDb();
   let filtered = [...allDocuments];
+
+  // Single source of truth for metrics: the same taxonomy the classifier scores against
+  const framework = await getActiveFramework();
+  const criteriaMeta = CRITERIA_METADATA.map(c => {
+    const tax = framework.taxonomy.find(t => t.id === c.id);
+    return tax && tax.rules.length ? { ...c, subCriteria: tax.rules.map(r => r.metric) } : c;
+  });
+  const titleByCode = new Map<string, string>();
+  criteriaMeta.forEach(c => c.subCriteria.forEach(s => titleByCode.set(metricCodeOf(s), s)));
 
   if (year && year !== 'ALL') {
     filtered = filtered.filter(d => d.academicYear === year);
@@ -124,16 +138,15 @@ export async function GET(request: Request) {
   }
 
   if (subCriterion && subCriterion !== 'ALL') {
-    filtered = filtered.filter(d => d.subCriterion.toLowerCase() === subCriterion.toLowerCase());
+    // compare by metric code so "3.6.1" matches "3.6.1 Extension Activities ..." and legacy titles
+    const wanted = metricCodeOf(subCriterion);
+    filtered = filtered.filter(d => metricCodeOf(d.subCriterion) === wanted);
   }
 
   if (query) {
+    const q = normalizeForSearch(query);
     filtered = filtered.filter(d =>
-      d.name.toLowerCase().includes(query) ||
-      d.title.toLowerCase().includes(query) ||
-      d.subCriterion.toLowerCase().includes(query) ||
-      d.bucketPath.toLowerCase().includes(query) ||
-      d.uploadedBy.toLowerCase().includes(query)
+      [d.name, d.title, d.subCriterion, d.bucketPath, d.uploadedBy].some(f => normalizeForSearch(f).includes(q))
     );
   }
 
@@ -149,9 +162,10 @@ export async function GET(request: Request) {
     filteredCount: filtered.length,
     activeFilters: { year: year || 'ALL', dept: dept || 'ALL', criterion: criterion || 'ALL' },
     statsByCriterion,
-    criteriaMeta: CRITERIA_METADATA,
+    criteriaMeta,
     database: getDatabaseStatus(),
-    data: filtered
+    // show every document under the canonical metric title the classifier uses
+    data: filtered.map(d => ({ ...d, subCriterion: titleByCode.get(metricCodeOf(d.subCriterion)) || d.subCriterion }))
   });
 }
 
@@ -166,6 +180,7 @@ export async function POST(request: Request) {
     let size = '2.4 MB';
     let fileType = 'PDF';
     let uploadedBy = 'Institutional Faculty Member';
+    let author = '';
     let fileBuffer: Buffer | null = null;
     let fileMime = 'application/pdf';
 
@@ -181,6 +196,7 @@ export async function POST(request: Request) {
       criterion = (formData.get('criterion') as string) || criterion;
       subCriterion = (formData.get('subCriterion') as string) || subCriterion;
       uploadedBy = (formData.get('uploadedBy') as string) || uploadedBy;
+      author = ((formData.get('author') as string) || '').trim();
 
       if (file) {
         const arrayBuffer = await file.arrayBuffer();
@@ -200,6 +216,7 @@ export async function POST(request: Request) {
       size = body.size || size;
       fileType = body.fileType || name.split('.').pop()?.toUpperCase() || 'PDF';
       uploadedBy = body.uploadedBy || uploadedBy;
+      author = (body.author || '').trim();
 
       if (body.fileBase64) {
         fileBuffer = Buffer.from(body.fileBase64, 'base64');
@@ -242,7 +259,8 @@ export async function POST(request: Request) {
       uploadedAt: new Date().toISOString().split('T')[0],
       uploadedBy,
       status: 'Verified',
-      fileUrl
+      fileUrl,
+      ...(author ? { author } : {})
     };
 
     const savedDoc = await insertDocumentDb(newDoc);

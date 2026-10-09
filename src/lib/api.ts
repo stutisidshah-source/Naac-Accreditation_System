@@ -146,6 +146,7 @@ export interface BucketDocument {
   fileType: string;
   uploadedAt: string;
   uploadedBy: string;
+  author?: string;
   status: 'Verified' | 'Pending Audit' | 'Needs Review';
   fileUrl?: string;
 }
@@ -225,20 +226,23 @@ import { classifyDocument as localClassify, ClassificationResult } from '@/lib/d
 export type { ClassificationResult };
 
 export async function classifyDocumentApi(
-  payload: FormData | { fileName: string; contentSnippet?: string }
+  payload: FormData | { fileName: string; contentSnippet?: string; audience?: 'faculty' | 'student' | 'institution' | null },
+  signal?: AbortSignal
 ): Promise<ClassificationResult> {
   try {
     let res: { success: boolean; classification: ClassificationResult };
     if (payload instanceof FormData) {
       const resp = await fetch('/api/documents/classify', {
         method: 'POST',
-        body: payload
+        body: payload,
+        signal
       });
       res = await resp.json();
     } else {
       res = await apiRequest<{ success: boolean; classification: ClassificationResult }>('/api/documents/classify', {
         method: 'POST',
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal
       });
     }
 
