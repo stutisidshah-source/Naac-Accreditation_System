@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, CheckCircle2, Upload, FileText } from 'lucide-react';
-import { DEPARTMENTS_DATA, DetailedEvent, EventDocument } from '@/lib/mockData';
+import { X, CheckCircle2, Upload, FileText, Sparkles } from 'lucide-react';
+import { DetailedEvent, EventDocument } from '@/lib/mockData';
+import { ACADEMIC_YEARS, DEPARTMENTS, DEFAULT_CRITERIA } from '@/lib/documentOptions';
+import UploadEvidenceModal from '@/components/documents/UploadEvidenceModal';
 
 interface EventWizardModalProps {
   isOpen: boolean;
@@ -39,6 +41,7 @@ export default function EventWizardModal({ isOpen, onClose, onSave }: EventWizar
   const [documents, setDocuments] = useState<EventDocument[]>([
     { id: 'DOC-NEW-1', name: 'Event_Official_Brochure.pdf', type: 'Brochure', size: '2.4 MB' }
   ]);
+  const [evidenceOpen, setEvidenceOpen] = useState(false);
   const [docTypeSelect, setDocTypeSelect] = useState<'Report' | 'Attendance' | 'Certificate' | 'Brochure' | 'Photos' | 'Videos' | 'Invitation' | 'Budget' | 'Outcome'>('Report');
 
   if (!isOpen) return null;
@@ -87,6 +90,20 @@ export default function EventWizardModal({ isOpen, onClose, onSave }: EventWizar
   };
 
   return (
+    <>
+    <UploadEvidenceModal
+      open={evidenceOpen}
+      onClose={() => setEvidenceOpen(false)}
+      initial={{ year: academicYear, dept, criterion: naacCategory.split(' (')[0] }}
+      onStored={({ subCriterion }) => {
+        setDocuments(prev => [...prev, {
+          id: `DOC-${Date.now()}`,
+          name: `NAAC evidence filed under ${subCriterion}`,
+          type: docTypeSelect,
+          size: 'Repository'
+        }]);
+      }}
+    />
     <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white dark:bg-slate-900 w-[680px] max-w-[95vw] rounded-xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col max-h-[90vh]">
         {/* WIZARD HEADER */}
@@ -132,7 +149,7 @@ export default function EventWizardModal({ isOpen, onClose, onSave }: EventWizar
                 <div>
                   <label className="font-bold block mb-1 text-slate-900 dark:text-slate-100">Department</label>
                   <select value={dept} onChange={(e) => setDept(e.target.value)} className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded p-2 text-xs outline-none">
-                    {DEPARTMENTS_DATA.map(d => <option key={d.code} value={d.code}>{d.name} ({d.code})</option>)}
+                    {DEPARTMENTS.filter(d => d.code !== 'ALL').map(d => <option key={d.code} value={d.code}>{d.name} ({d.code})</option>)}
                   </select>
                 </div>
               </div>
@@ -140,8 +157,7 @@ export default function EventWizardModal({ isOpen, onClose, onSave }: EventWizar
                 <div>
                   <label className="font-bold block mb-1 text-slate-900 dark:text-slate-100">Academic Year</label>
                   <select value={academicYear} onChange={(e) => setAcademicYear(e.target.value)} className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded p-2 text-xs outline-none">
-                    <option>2025-26</option>
-                    <option>2024-25</option>
+                    {ACADEMIC_YEARS.map(y => <option key={y}>{y}</option>)}
                   </select>
                 </div>
                 <div>
@@ -189,9 +205,8 @@ export default function EventWizardModal({ isOpen, onClose, onSave }: EventWizar
                 <div>
                   <label className="font-bold block mb-1 text-slate-900 dark:text-slate-100">NAAC Category</label>
                   <select value={naacCategory} onChange={(e) => setNaacCategory(e.target.value)} className="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded p-2 text-xs outline-none">
-                    <option>Criterion 3 (Research & Extension)</option>
-                    <option>Criterion 5 (Student Progression)</option>
-                    <option>Criterion 6 (Faculty Empowerment)</option>
+                    {!DEFAULT_CRITERIA.some(c => `${c.id} (${c.name})` === naacCategory) && <option>{naacCategory}</option>}
+                    {DEFAULT_CRITERIA.map(c => <option key={c.id}>{`${c.id} (${c.name})`}</option>)}
                   </select>
                 </div>
               </div>
@@ -262,6 +277,15 @@ export default function EventWizardModal({ isOpen, onClose, onSave }: EventWizar
                 <input type="file" onChange={handleDocUploadSimulated} className="absolute inset-0 opacity-0 cursor-pointer" />
               </div>
 
+              {/* SAME UPLOAD + AI NAAC MAPPING AS THE DOCUMENT REPOSITORY */}
+              <button
+                type="button"
+                onClick={() => setEvidenceOpen(true)}
+                className="w-full flex items-center justify-center gap-2 py-2.5 border border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 rounded-lg font-bold text-xs hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors"
+              >
+                <Sparkles className="w-4 h-4" /> Upload as NAAC evidence (AI-mapped to the repository)
+              </button>
+
               {/* ATTACHED DOCUMENTS LIST */}
               <div>
                 <strong className="block text-slate-900 dark:text-slate-100 mb-2">Categorized Attached Files ({documents.length}):</strong>
@@ -330,5 +354,6 @@ export default function EventWizardModal({ isOpen, onClose, onSave }: EventWizar
         </div>
       </div>
     </div>
+    </>
   );
 }

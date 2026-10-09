@@ -1,14 +1,19 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { X, UploadCloud, CheckCircle2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useLayoutState } from '@/components/layout/LayoutContext';
 import UploadEvidenceModal from '@/components/documents/UploadEvidenceModal';
+import { ACADEMIC_YEARS, DEPARTMENTS, DEFAULT_CRITERIA } from '@/lib/documentOptions';
 
 export default function QuickActionDrawer() {
   const { quickActionOpen, activeQuickAction, closeQuickAction } = useLayoutState();
   const router = useRouter();
+  const [dept, setDept] = useState('CSE');
+  const [year, setYear] = useState('2025-26');
+  const [criterion, setCriterion] = useState('Criterion 3');
+  const [evidenceOpen, setEvidenceOpen] = useState(false);
 
   const actions = [
     { id: 'event', label: 'Add Event / Workshop' },
@@ -48,6 +53,11 @@ export default function QuickActionDrawer() {
 
   return (
     <>
+      <UploadEvidenceModal
+        open={evidenceOpen}
+        onClose={() => setEvidenceOpen(false)}
+        initial={{ year, dept, criterion }}
+      />
       <div 
         className={`fixed inset-0 bg-slate-900/40 dark:bg-slate-950/70 backdrop-blur-sm z-50 transition-opacity duration-200 ${quickActionOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`} 
         onClick={handleClose} 
@@ -72,18 +82,15 @@ export default function QuickActionDrawer() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Department</label>
-                <select className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 transition-colors text-slate-900 dark:text-slate-100">
-                  <option>Computer Science</option>
-                  <option>Electronics</option>
-                  <option>Mechanical</option>
+                <select value={dept} onChange={e => setDept(e.target.value)} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 transition-colors text-slate-900 dark:text-slate-100">
+                  {DEPARTMENTS.map(d => <option key={d.code} value={d.code}>{d.name}</option>)}
                 </select>
               </div>
 
               <div className="space-y-2">
                 <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Academic Year</label>
-                <select className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 transition-colors text-slate-900 dark:text-slate-100">
-                  <option>2025-26</option>
-                  <option>2024-25</option>
+                <select value={year} onChange={e => setYear(e.target.value)} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 transition-colors text-slate-900 dark:text-slate-100">
+                  {ACADEMIC_YEARS.map(y => <option key={y}>{y}</option>)}
                 </select>
               </div>
 
@@ -119,10 +126,8 @@ export default function QuickActionDrawer() {
 
               <div className="space-y-2 col-span-2">
                 <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">NAAC Criterion Link</label>
-                <select className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 transition-colors text-slate-900 dark:text-slate-100">
-                  <option>Criterion 3 - Research, Innovations and Extension</option>
-                  <option>Criterion 5 - Student Support and Progression</option>
-                  <option>Criterion 1 - Curricular Aspects</option>
+                <select value={criterion} onChange={e => setCriterion(e.target.value)} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 transition-colors text-slate-900 dark:text-slate-100">
+                  {DEFAULT_CRITERIA.map(c => <option key={c.id} value={c.id}>{c.id} - {c.name}</option>)}
                 </select>
               </div>
               
@@ -138,11 +143,15 @@ export default function QuickActionDrawer() {
 
             <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
               <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 block">Upload Evidence</label>
-              <div className="p-10 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50/50 dark:bg-slate-900/50 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors group">
+              <button
+                type="button"
+                onClick={() => setEvidenceOpen(true)}
+                className="w-full p-10 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50/50 dark:bg-slate-900/50 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors group"
+              >
                 <UploadCloud className="w-8 h-8 text-slate-400 dark:text-slate-500 mb-4 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors" />
-                <p className="font-semibold text-sm text-slate-900 dark:text-slate-100">Drag & Drop file here</p>
-                <p className="text-xs text-slate-500 mt-1">or click to browse from computer</p>
-              </div>
+                <p className="font-semibold text-sm text-slate-900 dark:text-slate-100">Upload evidence file</p>
+                <p className="text-xs text-slate-500 mt-1">Opens the repository upload with AI NAAC mapping for {dept} · {year} · {criterion}</p>
+              </button>
             </div>
 
             <button onClick={handleClose} className="w-full py-3 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-lg font-bold text-sm hover:bg-slate-800 dark:hover:bg-slate-100 transition-colors shadow-sm mt-4">
