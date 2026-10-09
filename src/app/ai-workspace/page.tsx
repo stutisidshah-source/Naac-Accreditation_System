@@ -6,8 +6,9 @@ import {
 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { PUBLICATIONS_DATA } from '@/lib/mockData';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { useToast } from '@/components/common/Toast';
-import { executeAiQuery } from '@/lib/api';
+import { executeAiQuery, AiQueryResult } from '@/lib/api';
 
 const OUTPUT_TYPES = [
   { id: 'Table', icon: Database, label: 'Table' },
@@ -24,40 +25,47 @@ function AIWorkspaceContent() {
   const [hasSearched, setHasSearched] = useState(false);
   const [isExecuting, setIsExecuting] = useState(false);
   const [aiSummary, setAiSummary] = useState<string>('');
+  const [result, setResult] = useState<AiQueryResult | null>(null);
   
   const [outputType, setOutputType] = useState('Table');
   const [exportOpen, setExportOpen] = useState(false);
 
-  // Auto-execute if query param is present
+  // Auto-execute if query param is present (the ref stops React dev mode's
+  // double effect from sending the same question to the SLM twice)
+  const lastAutoQuery = React.useRef<string | null>(null);
+  const inFlight = React.useRef<string | null>(null);
   React.useEffect(() => {
     const q = searchParams.get('q');
-    if (q) {
+    if (q && lastAutoQuery.current !== q) {
+      lastAutoQuery.current = q;
       setQuery(q);
       handleExecute(q);
     }
   }, [searchParams]);
 
   const promptChips = [
-    'Show CSE events in 2025 with >100 participants',
-    'Generate HOD monthly research performance report',
-    'List faculty members with Scopus h-index > 12',
+    'Show research papers from the CSE department in 2023',
+    'How many papers has Mrunal Rane published?',
+    'Which department has published the most papers?',
   ];
 
   const handleExecute = async (overrideQuery?: string) => {
     const q = overrideQuery || query;
-    if (!q.trim()) return;
-    
+    if (!q.trim() || inFlight.current === q) return;
+    inFlight.current = q;
+
     setHasSearched(true);
     setIsExecuting(true);
     try {
       const res = await executeAiQuery(q);
-      if (res?.summary) {
-        setAiSummary(res.summary);
-      }
-      showToast('Query Completed', 'success', 'Retrieved records across institutional ERP tables.');
+      setResult(res?.success ? res : null);
+      setAiSummary(res?.summary || '');
+      showToast('Query Completed', 'success', res?.engine ? `Answered by ${res.engine}` : 'Retrieved records across institutional ERP tables.');
     } catch {
+      setResult(null);
       showToast('Query Completed', 'success', 'Retrieved records across institutional ERP tables.');
     } finally {
+      inFlight.current = null;
       setIsExecuting(false);
     }
   };
@@ -156,7 +164,34 @@ function AIWorkspaceContent() {
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
             <div className="p-1 overflow-x-auto">
               
-              {outputType === 'Table' && (
+              {outputType === 'Table' && (result?.table ? (
+                <>
+                  <div className="px-6 py-3 text-xs font-semibold text-slate-500 border-b border-slate-100 dark:border-slate-800">
+                    Showing {result.table.rows.length} of {result.totalMatched ?? result.table.rows.length} matching records
+                  </div>
+                  {result.table.rows.length === 0 ? (
+                    <div className="p-8 text-sm text-slate-500">No matching records. The research knowledge graph covers papers by person, department (CSE, IT, AI&amp;DS, AIML, EXTC, Mechanical, Chemical…), year, venue, type and topic — try e.g. "papers from IT in 2022".</div>
+                  ) : (
+                    <table className="w-full text-left text-sm">
+                      <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                        <tr>{result.table.columns.map(c => <th key={c} className="py-4 px-6 font-semibold">{c}</th>)}</tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
+                        {result.table.rows.map((r: any) => (
+                          <tr key={r.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
+                            <td className="py-4 px-6 font-bold text-slate-900 dark:text-slate-100">{r.title}</td>
+                            <td className="py-4 px-6 text-slate-600 dark:text-slate-400 max-w-xs">{r.authors}</td>
+                            <td className="py-4 px-6 text-slate-600 dark:text-slate-400">{r.venue}</td>
+                            <td className="py-4 px-6 font-bold text-blue-600 dark:text-blue-400">{r.year}</td>
+                            <td className="py-4 px-6 text-slate-600 dark:text-slate-400">{r.type}</td>
+                            <td className="py-4 px-6 text-slate-600 dark:text-slate-400">{r.dept}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </>
+              ) : (
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                     <tr>
@@ -177,38 +212,74 @@ function AIWorkspaceContent() {
                     ))}
                   </tbody>
                 </table>
-              )}
+              ))}
 
               {outputType === 'Summary' && (
                 <div className="p-8 prose prose-sm dark:prose-invert max-w-none text-slate-700 dark:text-slate-300">
                   <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-4">Executive Summary</h3>
                   <p>Based on your query: <strong>"{query}"</strong></p>
-                  <p>{aiSummary || 'The system processed data from the Research & Publications module. The query returned a robust set of publication data across multiple departments. The highest citation counts were observed in IEEE indexed journals within the Computer Science domain.'}</p>
+                  {result?.engine && <p className="text-xs font-semibold text-slate-500">Engine: {result.engine}</p>}
+                  <p className="whitespace-pre-line">{aiSummary || 'The system processed data from the Research & Publications module. The query returned a robust set of publication data across multiple departments. The highest citation counts were observed in IEEE indexed journals within the Computer Science domain.'}</p>
+                  {result?.context && (
+                    <details className="mt-4">
+                      <summary className="cursor-pointer text-xs font-bold text-slate-500">Facts retrieved from the knowledge graph</summary>
+                      <pre className="mt-2 p-4 bg-slate-50 dark:bg-slate-950 rounded-lg text-xs whitespace-pre-wrap">{result.context}</pre>
+                    </details>
+                  )}
                 </div>
               )}
 
-              {outputType === 'Chart' && (
+              {outputType === 'Chart' && (result?.chartData?.length ? (
+                <div className="p-6 grid gap-8 md:grid-cols-2">
+                  <div>
+                    <p className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Papers by department</p>
+                    <div className="h-72">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={result.chartData} layout="vertical" margin={{ left: 40 }}>
+                          <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                          <XAxis type="number" allowDecimals={false} />
+                          <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11 }} />
+                          <Tooltip />
+                          <Bar dataKey="count" fill="#3b82f6" radius={[0, 4, 4, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Papers by year</p>
+                    <div className="h-72">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={result.yearData || []}>
+                          <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                          <XAxis dataKey="year" tick={{ fontSize: 11 }} />
+                          <YAxis allowDecimals={false} />
+                          <Tooltip />
+                          <Bar dataKey="count" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                </div>
+              ) : (
                 <div className="p-8 h-[400px] flex flex-col items-center justify-center text-slate-400">
                   <BarChart2 className="w-16 h-16 mb-4 text-slate-300 dark:text-slate-600" />
-                  <p className="font-semibold text-base text-slate-500">Visual Analytics View selected.</p>
+                  <p className="font-semibold text-base text-slate-500">No analytics available for this query.</p>
                 </div>
-              )}
+              ))}
 
-              {outputType === 'Timeline' && (
-                <div className="p-8 space-y-8 pl-12">
-                  <div className="relative">
-                    <div className="absolute -left-[29px] top-1.5 w-4 h-4 bg-white dark:bg-slate-900 border-4 border-blue-600 rounded-full" />
-                    <div className="absolute -left-[22px] top-6 w-px h-16 bg-slate-200 dark:bg-slate-800" />
-                    <p className="font-bold text-base text-slate-900 dark:text-slate-100">Quantum Federated Learning Paper Published</p>
-                    <p className="text-sm font-medium text-blue-600 mt-1">2025 • IEEE Transactions</p>
-                  </div>
-                  <div className="relative">
-                    <div className="absolute -left-[29px] top-1.5 w-4 h-4 bg-white dark:bg-slate-900 border-4 border-slate-300 dark:border-slate-700 rounded-full" />
-                    <p className="font-bold text-base text-slate-900 dark:text-slate-100">Neuromorphic Hardware Patent</p>
-                    <p className="text-sm font-medium text-slate-500 mt-1">2024 • Patent Granted</p>
-                  </div>
+              {outputType === 'Timeline' && (result?.timeline?.length ? (
+                <div className="p-8 space-y-6 pl-12">
+                  {result.timeline.map((t: any, i: number) => (
+                    <div key={i} className="relative">
+                      <div className="absolute -left-[29px] top-1.5 w-4 h-4 bg-white dark:bg-slate-900 border-4 border-blue-600 rounded-full" />
+                      <p className="font-bold text-base text-slate-900 dark:text-slate-100">{t.title}</p>
+                      <p className="text-sm font-medium text-blue-600 mt-1">{t.date}{t.dept ? ` • ${t.dept}` : ''}</p>
+                    </div>
+                  ))}
                 </div>
-              )}
+              ) : (
+                <div className="p-8 text-sm text-slate-500">No dated records for this query.</div>
+              ))}
 
             </div>
           </div>

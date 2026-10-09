@@ -8,6 +8,7 @@ import {
   ChevronRight, Search,
 } from 'lucide-react';
 import { DEPARTMENTS_DATA } from '@/lib/mockData';
+import { executeAiQuery } from '@/lib/api';
 
 type OutputType = 'table' | 'chart' | 'summary' | 'report' | 'letter' | 'social';
 
@@ -83,18 +84,31 @@ export default function QueryStudioPage() {
     );
   };
 
-  const handleSend = (text?: string) => {
+  const handleSend = async (text?: string) => {
     const q = text ?? query;
     if (!q.trim()) return;
     const userMsg: Message = { id: Date.now().toString(), role: 'user', content: q, timestamp: new Date().toLocaleTimeString() };
     setMessages(prev => [...prev, userMsg]);
     setQuery('');
     setLoading(true);
-    setTimeout(() => {
-      const assistantMsg: Message = { id: (Date.now() + 1).toString(), role: 'assistant', content: MOCK_RESPONSE, timestamp: new Date().toLocaleTimeString() };
-      setMessages(prev => [...prev, assistantMsg]);
-      setLoading(false);
-    }, 1200);
+    let content = MOCK_RESPONSE;
+    try {
+      const res = await executeAiQuery(q);
+      if (res?.success && res.summary) {
+        const rows: any[] = res.table?.rows ?? [];
+        content = res.summary;
+        if (rows.length) {
+          const lines = rows.slice(0, 10).map((r: any, i: number) => {
+            const meta = [r.year !== '—' ? r.year : null, r.venue !== '—' ? r.venue : null].filter(Boolean).join(', ');
+            return `${i + 1}. ${r.title}${meta ? ` (${meta})` : ''}`;
+          });
+          content += `\n\nMatching records (${rows.length} of ${res.totalMatched ?? rows.length}):\n${lines.join('\n')}`;
+        }
+        if (res.engine) content += `\n\n— ${res.engine}`;
+      }
+    } catch { /* keep fallback */ }
+    setMessages(prev => [...prev, { id: (Date.now() + 1).toString(), role: 'assistant', content, timestamp: new Date().toLocaleTimeString() }]);
+    setLoading(false);
   };
 
   return (

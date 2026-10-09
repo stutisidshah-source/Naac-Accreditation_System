@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { PUBLICATIONS_DATA, DETAILED_EVENTS, FACULTY_DATA, DEPARTMENTS_DATA } from '@/lib/mockData';
 import { queryOllama, isOllamaAvailable } from '@/lib/ollamaClient';
+import { askSlm } from '@/lib/slmClient';
 
 export async function POST(request: Request) {
   try {
@@ -8,6 +9,39 @@ export async function POST(request: Request) {
 
     if (!query || typeof query !== 'string') {
       return NextResponse.json({ success: false, error: 'Query string is required' }, { status: 400 });
+    }
+
+    // Primary path: fine-tuned SLM + knowledge graph (real research-paper data)
+    const slm = await askSlm(query);
+    if (slm) {
+      return NextResponse.json({
+        success: true,
+        query,
+        engine: 'Local SLM (Qwen2.5-0.5B + LoRA) · Knowledge Graph',
+        timestamp: new Date().toISOString(),
+        summary: slm.answer,
+        context: slm.context,
+        entities: slm.entities,
+        totalMatched: slm.totalMatched,
+        table: {
+          columns: ['Title', 'Authors', 'Venue', 'Year', 'Type', 'Department'],
+          rows: slm.papers.map(p => ({
+            id: p.id,
+            title: p.title,
+            authors: p.authors.join(', '),
+            venue: p.venue || '—',
+            year: p.year ?? '—',
+            type: p.type || '—',
+            dept: p.departments.join(', ') || '—',
+            doi: p.doi || '',
+          })),
+        },
+        chartData: slm.byDepartment,
+        timeline: slm.papers
+          .filter(p => p.year)
+          .map(p => ({ date: String(p.year), title: p.title, dept: p.venue || p.type || '', status: p.type || '' })),
+        yearData: slm.byYear,
+      });
     }
 
     const q = query.toLowerCase();

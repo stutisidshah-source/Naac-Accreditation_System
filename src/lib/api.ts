@@ -312,6 +312,10 @@ export interface AiQueryResult {
   };
   chartData?: any[];
   timeline?: any[];
+  yearData?: any[];
+  engine?: string;
+  context?: string;
+  totalMatched?: number;
 }
 
 export async function executeAiQuery(query: string): Promise<AiQueryResult> {

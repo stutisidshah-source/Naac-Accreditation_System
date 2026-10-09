@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "embed": "tsx scripts/build-embeddings.ts",
-    "eval:classifier": "tsx scripts/eval-classifier.ts"
+    "eval:classifier": "tsx scripts/eval-classifier.ts",
+    "slm": "python slm_package/server.py"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.0",
