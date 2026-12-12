@@ -24,6 +24,7 @@ async function getWarmWorker(): Promise<any> {
       const workerPath = path.resolve(process.cwd(), 'node_modules/tesseract.js/src/worker-script/node/index.js');
       const worker = await createWorker('eng', 1, {
         workerPath: workerPath,
+        ...(process.env.VERCEL ? { cachePath: '/tmp/tesseract' } : {}),
         logger: () => {}
       });
       warmWorker = worker;
@@ -40,8 +41,8 @@ async function getWarmWorker(): Promise<any> {
   return workerInitPromise;
 }
 
-// Background pre-warming when module loads
-if (typeof window === 'undefined') {
+// Background pre-warming when module loads (skip during build or Vercel serverless init)
+if (typeof window === 'undefined' && process.env.NEXT_PHASE !== 'phase-production-build' && !process.env.VERCEL) {
   setTimeout(() => {
     getWarmWorker().catch(() => {});
   }, 1000);

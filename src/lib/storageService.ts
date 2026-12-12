@@ -54,9 +54,11 @@ export async function uploadFileToBucket(
     }
   }
 
-  // 2. Fallback to Local Disk Storage (saved in public/uploads for instant accessibility)
+  // 2. Fallback to Local Disk Storage (saved in public/uploads locally, or /tmp/uploads on Vercel)
   try {
-    const localUploadsDir = path.join(process.cwd(), 'public', 'uploads');
+    const localUploadsDir = process.env.VERCEL
+      ? path.join('/tmp', 'uploads')
+      : path.join(process.cwd(), 'public', 'uploads');
     const targetFilePath = path.join(localUploadsDir, cleanPath);
     const targetDir = path.dirname(targetFilePath);
 

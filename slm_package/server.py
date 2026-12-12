@@ -99,4 +99,6 @@ async def ask(req: AskRequest):
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("SLM_PORT", "8765")))
+    host = os.environ.get("SLM_HOST", "0.0.0.0")
+    port = int(os.environ.get("PORT", os.environ.get("SLM_PORT", "8765")))
+    uvicorn.run(app, host=host, port=port)

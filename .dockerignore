@@ -1,0 +1,9 @@
+.git
+.next
+node_modules
+public/uploads/*
+!public/uploads/.gitkeep
+models
+.env
+.env*.local
+*.tsbuildinfo

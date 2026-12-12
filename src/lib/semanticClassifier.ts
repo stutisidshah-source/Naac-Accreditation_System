@@ -68,10 +68,11 @@ async function getExtractor(): Promise<any> {
   if (extractorPromise) return extractorPromise;
   extractorPromise = (async () => {
     const { pipeline, env } = await import('@xenova/transformers');
-    env.cacheDir = MODELS_DIR;
+    const cached = modelIsCached();
+    env.cacheDir = !cached && process.env.VERCEL ? '/tmp/models' : MODELS_DIR;
     env.allowLocalModels = true;
     // After the first download the model is read from ./models - no network needed.
-    env.allowRemoteModels = !modelIsCached();
+    env.allowRemoteModels = !cached;
     return pipeline('feature-extraction', EMBEDDING_MODEL, { quantized: true });
   })().catch(err => {
     extractorPromise = null;

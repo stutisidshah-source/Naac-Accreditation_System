@@ -2,7 +2,7 @@
  * Client for the local SLM service (slm_package/server.py).
  * Returns null when the service is unreachable so callers can fall back.
  */
-const SLM_URL = process.env.SLM_SERVICE_URL || 'http://127.0.0.1:8765';
+const SLM_URL = (process.env.SLM_SERVICE_URL || 'http://127.0.0.1:8765').replace(/\/+$/, '');
 // List answers can take over a minute when the GPU is power-throttled (e.g. on battery)
 const SLM_TIMEOUT_MS = Number(process.env.SLM_TIMEOUT_MS) || 180000;
 
