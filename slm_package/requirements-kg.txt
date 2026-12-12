@@ -1,0 +1,5 @@
+# Lightweight runtime dependencies for Knowledge Graph QA service (fits < 150 MB RAM on Railway free tier)
+networkx==3.6.1
+rapidfuzz==3.14.6
+fastapi>=0.111
+uvicorn>=0.29

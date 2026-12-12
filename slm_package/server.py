@@ -60,7 +60,11 @@ def _matched_papers(entities):
 
 @app.get("/health")
 def health():
-    return {"ok": qa is not None, "papers": len(qa.kg.papers) if qa else 0}
+    return {
+        "ok": qa is not None,
+        "papers": len(qa.kg.papers) if qa else 0,
+        "mode": qa.mode if qa else None,
+    }
 
 
 @app.post("/ask")
