@@ -3,9 +3,9 @@ import { FACULTY_DATA } from '@/lib/mockData';
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = params;
+  const { id } = await params;
   const faculty = FACULTY_DATA.find(f => f.id.toLowerCase() === id.toLowerCase());
 
   if (!faculty) {

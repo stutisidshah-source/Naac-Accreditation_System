@@ -3,8 +3,9 @@ import { FACULTY_DATA } from '@/lib/mockData';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen, Award, GraduationCap, Building2 } from 'lucide-react';
 
-export default function FacultyDetailPage({ params }: { params: { id: string } }) {
-  const fac = FACULTY_DATA.find((x) => x.id === params.id) || FACULTY_DATA[0];
+export default async function FacultyDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const fac = FACULTY_DATA.find((x) => x.id === id) || FACULTY_DATA[0];
 
   return (
     <div className="space-y-6">
